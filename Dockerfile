@@ -1,4 +1,4 @@
-FROM --platform=$TARGETPLATFORM rockylinux/rockylinux:9.4
+FROM --platform=$TARGETPLATFORM rockylinux/rockylinux:9.4 as os-base
 
 LABEL author="tier-packaging@internet2.edu <tier-packaging@internet2.edu>" \
       Vendor="TIER" \
@@ -8,8 +8,8 @@ LABEL author="tier-packaging@internet2.edu <tier-packaging@internet2.edu>" \
 
 ARG GROUPER_CONTAINER_VERSION
 
-ENV GROUPER_VERSION=5.20.5 \
-    GROUPER_CONTAINER_VERSION=5.20.5 \
+ENV GROUPER_VERSION=5.20.6 \
+    GROUPER_CONTAINER_VERSION=5.20.6 \
     JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto \
     PATH=$PATH:$JAVA_HOME/bin \
     GROUPER_HOME=/opt/grouper/grouperWebapp/WEB-INF
@@ -31,14 +31,58 @@ RUN rpm --import https://yum.corretto.aws/corretto.key \
     && curl -L -o /etc/yum.repos.d/corretto.repo https://yum.corretto.aws/corretto.repo \
     && dnf --allowerasing install -y java-17-amazon-corretto-devel
 
-# real copy command (if not caching), uncomment this and change comments of COPY above to work on install script
-COPY container_files/ /opt/container_files/
+FROM os-base AS stage-download
 
-RUN chmod +x /opt/container_files/docker-build-bin/*.sh \
-  && /opt/container_files/docker-build-bin/containerDockerfileInstallDos2unix.sh /opt/container_files \
-  && /opt/container_files/docker-build-bin/containerDockerfileInstallGrouper.sh $JAVA_HOME $GROUPER_VERSION \
-  && /opt/container_files/docker-build-bin/containerDockerfileInstall.sh $JAVA_HOME $GROUPER_VERSION
+ARG GROUPER_CONTAINER_VERSION
+ARG GROUPER_VERSION
+ARG JAVA_HOME
 
+ENV GROUPER_VERSION=$GROUPER_VERSION \
+    GROUPER_CONTAINER_VERSION=GROUPER_CONTAINER_VERSION \
+    JAVA_HOME=$JAVA_HOME \
+    PATH=$PATH:$JAVA_HOME/bin \
+    GROUPER_HOME=/opt/grouper/grouperWebapp/WEB-INF
+
+COPY container_files/ /tmp/container_files/
+
+RUN chmod +x /tmp/container_files/docker-build-bin/*.sh
+
+RUN /tmp/container_files/docker-build-bin/containerDockerfileInstallGrouper.sh $JAVA_HOME $GROUPER_VERSION
+
+
+FROM stage-download AS stage
+
+# Staging commands are in a new container so the maven downloads don't refresh for every adjustment
+COPY container_files_stage/ /tmp/container_files/
+
+RUN /tmp/container_files/docker-build-bin/containerDockerfileConfigureGrouper.sh $JAVA_HOME $GROUPER_VERSION
+
+
+
+FROM os-base AS grouper
+
+ARG GROUPER_CONTAINER_VERSION
+ARG GROUPER_VERSION
+ARG JAVA_HOME
+
+ENV GROUPER_VERSION=$GROUPER_VERSION \
+    GROUPER_CONTAINER_VERSION=$GROUPER_VERSION \
+    JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto \
+    PATH=$PATH:$JAVA_HOME/bin \
+    GROUPER_HOME=/opt/grouper/grouperWebapp/WEB-INF
+
+COPY --from=stage /tmp/stage/grouper/$GROUPER_VERSION/container /opt
+
+
+COPY container_files/usr-local-bin/ /usr/local/bin/
+
+RUN ln -sf /usr/share/zoneinfo/UTC /etc/localtime \
+    && rm -f /etc/alternatives/java \
+    && ln -s $JAVA_HOME/bin/java /etc/alternatives/java \
+    && chmod u+w $JAVA_HOME/lib/security/cacerts \
+    && /usr/lib/jvm/java/bin/keytool -import -noprompt -cacerts -storepass changeit -alias "localhost" -file "/opt/grouper/certs/localhost.pem" \
+    && chmod u-w $JAVA_HOME/lib/security/cacerts \
+    && echo 'umask 002' >> /home/tomcat/.bashrc
 
 # testing container
 # see output with  docker build . --tag my:grouper
