@@ -1,4 +1,8 @@
-FROM --platform=$TARGETPLATFORM rockylinux/rockylinux:9.4 as os-base
+ARG GROUPER_CONTAINER_VERSION=5.19.1
+ARG GROUPER_VERSION=5.19.1
+ARG JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto
+
+FROM --platform=$TARGETPLATFORM rockylinux/rockylinux:9.4 AS os-base
 
 LABEL author="tier-packaging@internet2.edu <tier-packaging@internet2.edu>" \
       Vendor="TIER" \
@@ -6,30 +10,20 @@ LABEL author="tier-packaging@internet2.edu <tier-packaging@internet2.edu>" \
       ImageName=$imagename \
       ImageOS=centos7
 
-ARG GROUPER_CONTAINER_VERSION
-
-ENV GROUPER_VERSION=5.20.6 \
-    GROUPER_CONTAINER_VERSION=5.20.6 \
-    JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto \
-    PATH=$PATH:$JAVA_HOME/bin \
-    GROUPER_HOME=/opt/grouper/grouperWebapp/WEB-INF
-
 #  net-tools curl mlocate strace telnet man vim rsyslog cron mod_ssl cronie
 RUN dnf update -y \
-    && dnf --allowerasing install -y logrotate python3-pip rsync sudo patch wget tar unzip dos2unix file net-tools diffutils curl mlocate logrotate strace telnet man vim rsyslog cronie findutils procps \
-    && pip3 install --upgrade setuptools \
-    && dnf clean -y all \
-    && groupadd -g 994 -r tomcat \
-    && useradd -u 996 -r -m -s /sbin/nologin -g tomcat tomcat \
-    && mkdir -p /opt/container_files
-
-# Install Corretto Java JDK
-#Corretto download page: https://docs.aws.amazon.com/corretto/latest/corretto-8-ug/downloads-list.html
+&& dnf --allowerasing install -y logrotate python3-pip rsync sudo patch wget tar unzip dos2unix file net-tools diffutils curl mlocate logrotate strace telnet man vim rsyslog cronie findutils procps \
+&& pip3 install --upgrade setuptools \
+&& dnf clean -y all
 
 # Install Corretto Java JDK (newer more arch independent way)
 RUN rpm --import https://yum.corretto.aws/corretto.key \
     && curl -L -o /etc/yum.repos.d/corretto.repo https://yum.corretto.aws/corretto.repo \
     && dnf --allowerasing install -y java-17-amazon-corretto-devel
+
+RUN groupadd -g 994 -r tomcat \
+    && useradd -u 996 -r -m -s /sbin/nologin -g tomcat tomcat
+
 
 FROM os-base AS stage-download
 
