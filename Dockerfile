@@ -49,7 +49,8 @@ FROM stage-download AS stage
 # Staging commands are in a new container so the maven downloads don't refresh for every adjustment
 COPY container_files_stage/ /tmp/container_files/
 
-RUN /tmp/container_files/docker-build-bin/containerDockerfileConfigureGrouper.sh $JAVA_HOME $GROUPER_VERSION
+RUN chmod +x /tmp/container_files/docker-build-bin/* \
+   && /tmp/container_files/docker-build-bin/containerDockerfileConfigureGrouper.sh $JAVA_HOME $GROUPER_VERSION
 
 
 
