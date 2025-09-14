@@ -53,7 +53,7 @@ FROM stage-download AS stage
 COPY container_files_stage/ /tmp/container_files/
 
 RUN chmod +x /tmp/container_files/docker-build-bin/*.sh \
-   && /tmp/container_files/usr-local-bin/containerDockerfileInstallDos2unix.sh /tmp/container_files/docker-build-bin/
+   && /tmp/container_files/usr-local-bin/containerDockerfileInstallDos2unix.sh /tmp/container_files/docker-build-bin/ \
    && /tmp/container_files/docker-build-bin/containerDockerfileConfigureGrouper.sh $JAVA_HOME $GROUPER_VERSION
 
 
