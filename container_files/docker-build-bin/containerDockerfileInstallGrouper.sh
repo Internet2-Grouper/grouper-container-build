@@ -3,6 +3,7 @@
 # These need to be set correctly
 # ARG JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto
 # ARG GROUPER_VERSION=2.x.x
+# ARG TOMCAT_VERSION=9.0.108
 
 
 printLog() {
@@ -36,7 +37,7 @@ webAppDir=$containerDir/grouper/grouperWebapp
 
 i2ServerBase=https://software.internet2.edu/grouper
 mvnVersion=3.6.3
-tomcatVersion=9.0.105
+tomcatVersion=$TOMCAT_VERSION
 MVN=$tarballDir/apache-maven-$mvnVersion/bin/mvn
 
 # cp command is aliased to interactive which affects automated scripts

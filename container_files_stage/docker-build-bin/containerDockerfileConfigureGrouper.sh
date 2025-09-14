@@ -34,7 +34,7 @@ containerDir=/tmp/stage/grouper/$GROUPER_VERSION/container
 containerTomcatDir=$containerDir/tomcat
 webAppDir=$containerDir/grouper/grouperWebapp
 
-tomcatVersion=9.0.108
+tomcatVersion=$TOMCAT_VERSION
 
 # cp command is aliased to interactive which affects automated scripts
 unalias cp
