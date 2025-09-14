@@ -19,7 +19,7 @@ RUN dnf update -y \
 
 # Install Corretto Java JDK (newer more arch independent way)
 RUN rpm --import https://yum.corretto.aws/corretto.key \
-    && curl -L -o /etc/yum.repos.d/corretto.repo https://yum.corretto.aws/corretto.repo \
+    && curl -L --retry 3 --retry-delay 5 --fail -o /etc/yum.repos.d/corretto.repo https://yum.corretto.aws/corretto.repo \
     && dnf --allowerasing install -y java-17-amazon-corretto-devel
 
 RUN groupadd -g 994 -r tomcat \
@@ -40,6 +40,9 @@ ENV GROUPER_VERSION=$GROUPER_VERSION \
     GROUPER_HOME=/opt/grouper/grouperWebapp/WEB-INF
 
 COPY container_files/ /tmp/container_files/
+
+# TODO take this out after cache is turned off
+ADD "https://www.random.org/cgi-bin/randbyte?nbytes=10&format=h" skipcache
 
 RUN chmod +x /tmp/container_files/docker-build-bin/*.sh /tmp/container_files/usr-local-bin/containerDockerfileInstallDos2unix.sh \
    && /tmp/container_files/usr-local-bin/containerDockerfileInstallDos2unix.sh /tmp/container_files/docker-build-bin \
@@ -73,7 +76,6 @@ ENV GROUPER_VERSION=$GROUPER_VERSION \
     GROUPER_HOME=/opt/grouper/grouperWebapp/WEB-INF
 
 COPY --from=stage /tmp/stage/grouper/$GROUPER_VERSION/container /opt
-
 
 COPY container_files/usr-local-bin/ /usr/local/bin/
 

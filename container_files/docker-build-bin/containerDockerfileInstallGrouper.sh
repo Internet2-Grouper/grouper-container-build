@@ -34,6 +34,8 @@ tarballDir=/tmp/tarballs
 containerDir=/tmp/stage/grouper/$GROUPER_VERSION/container
 containerTomcatDir=$containerDir/tomcat
 webAppDir=$containerDir/grouper/grouperWebapp
+# before the edu path
+sonatypePrefix=https://oss.sonatype.org/content/repositories/releases
 
 i2ServerBase=https://software.internet2.edu/grouper
 mvnVersion=3.6.3
@@ -55,21 +57,21 @@ printLog "tomcatVersion=$tomcatVersion"
 runCmd "mkdir -p $tarballDir"
 
 # Download and unpack Maven
-runCmd "curl -L -k $i2ServerBase/downloads/tools/apache-maven-$mvnVersion-bin.tar.gz --output $tarballDir/apache-maven-$mvnVersion-bin.tar.gz"
+runCmd "curl -L --retry 3 --retry-delay 5 --fail $i2ServerBase/downloads/tools/apache-maven-$mvnVersion-bin.tar.gz --output $tarballDir/apache-maven-$mvnVersion-bin.tar.gz"
 runCmd "tar xzf $tarballDir/apache-maven-$mvnVersion-bin.tar.gz -C $tarballDir"
 
 # Download and unpack Tomcat
-runCmd "curl -L -k $i2ServerBase/downloads/tools/apache-tomcat-$tomcatVersion.tar.gz   --output $tarballDir/apache-tomcat-$tomcatVersion.tar.gz"
+runCmd "curl -L --retry 3 --retry-delay 5 --fail $i2ServerBase/downloads/tools/apache-tomcat-$tomcatVersion.tar.gz   --output $tarballDir/apache-tomcat-$tomcatVersion.tar.gz"
 runCmd "tar xzf $tarballDir/apache-tomcat-$tomcatVersion.tar.gz -C $tarballDir"
 
 # Download grouper source
 if [ $isSnapshot != 1 ]; then
-    runCmd "curl -L -k https://github.com/Internet2/grouper/archive/$grouperSourceBranch.tar.gz --output $tarballDir/$grouperSourceBranch.tar.gz"
+    runCmd "curl -L --retry 3 --retry-delay 5 --fail https://github.com/Internet2/grouper/archive/$grouperSourceBranch.tar.gz --output $tarballDir/$grouperSourceBranch.tar.gz"
     runCmd "tar xzf $tarballDir/$grouperSourceBranch.tar.gz -C $tarballDir"
 
     grouperReleaseDir=$tarballDir/grouper-$grouperSourceBranch
 else
-    runCmd "yum install -y git"
+    runCmd "dnf install -y git"
     runCmd "rm -rf $tarballDir/grouper-$GROUPER_VERSION && git clone --depth 1 --branch $grouperSourceBranch https://github.com/Internet2/grouper.git $tarballDir/grouper-$GROUPER_VERSION"
 
     grouperReleaseDir=$tarballDir/grouper-$GROUPER_VERSION
@@ -101,14 +103,31 @@ runCmd "cp -p $grouperReleaseDir/grouper-container/grouper-ws-container/target/d
 
 # download grouper jars
 for app in grouper grouperClient; do
-    runCmd "curl -L -k https://oss.sonatype.org/content/repositories/releases/edu/internet2/middleware/grouper/$app/$GROUPER_VERSION/$app-$GROUPER_VERSION.jar --output $webAppDir/WEB-INF/lib/$app-$GROUPER_VERSION.jar"
+    runCmd "curl -L --retry 3 --retry-delay 5 --fail $sonatypePrefix/edu/internet2/middleware/grouper/$app/$GROUPER_VERSION/$app-$GROUPER_VERSION.jar --output $webAppDir/WEB-INF/lib/$app-$GROUPER_VERSION.jar"
 done
 
 # Removed in v5: grouper-pspng  grouper-box grouper-duo grouper-azure-provisioner
 for app in grouper-ui; do
-    runCmd "curl -L -k https://oss.sonatype.org/content/repositories/releases/edu/internet2/middleware/grouper/$app/$GROUPER_VERSION/$app-$GROUPER_VERSION.jar --output $webAppDir/WEB-INF/libUiAndDaemon/$app-$GROUPER_VERSION.jar"
+    runCmd "curl -L --retry 3 --retry-delay 5 --fail $sonatypePrefix/edu/internet2/middleware/grouper/$app/$GROUPER_VERSION/$app-$GROUPER_VERSION.jar --output $webAppDir/WEB-INF/libUiAndDaemon/$app-$GROUPER_VERSION.jar"
 done
 
 for app in grouper-ws; do
-    runCmd "curl -L -k https://oss.sonatype.org/content/repositories/releases/edu/internet2/middleware/grouper/$app/$GROUPER_VERSION/$app-$GROUPER_VERSION.jar --output $webAppDir/WEB-INF/libWs/$app-$GROUPER_VERSION.jar"
+    runCmd "curl -L --retry 3 --retry-delay 5 --fail $sonatypePrefix/edu/internet2/middleware/grouper/$app/$GROUPER_VERSION/$app-$GROUPER_VERSION.jar --output $webAppDir/WEB-INF/libWs/$app-$GROUPER_VERSION.jar"
 done
+
+# build the authentication plugin
+# [root@i2midev6 grouper-parent]# /tmp/apache-maven-3.6.3/bin/mvn versions:set -DnewVersion=5.20.6
+runCmd "$MVN -f $grouperReleaseDir/grouper-parent versions:set -DnewVersion=$GROUPER_VERSION"
+
+# replace the parent version in the authentication plugin pom from 5.0.0-SNAPSHOT to the actual version
+runCmd "sed -i \"s|5.0.0-SNAPSHOT|$GROUPER_VERSION|g\" $grouperReleaseDir/grouper-misc/grouper-ext-auth/pom.xml"
+
+# /tmp/apache-maven-3.6.3/bin/mvn -Dgrouper.version=5.20.6 install
+runCmd "$MVN -f $grouperReleaseDir/grouper-misc/grouper-ext-auth -Dgrouper.version=$GROUPER_VERSION install"
+
+# copy the authentication plugin jar
+runCmd "mkdir -p $containerDir/grouper/plugins"
+
+# COPY grouper-authentication-plugin-1.0.0.jar /opt/grouper/plugins/grouper-authentication-plugin.jar
+runCmd "cp -p $grouperReleaseDir/grouper-misc/grouper-ext-auth/target/grouper-authentication-plugin.jar $containerDir/grouper/plugins/grouper-authentication-plugin.jar"
+
