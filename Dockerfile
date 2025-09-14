@@ -25,7 +25,6 @@ RUN rpm --import https://yum.corretto.aws/corretto.key \
 RUN groupadd -g 994 -r tomcat \
     && useradd -u 996 -r -m -s /sbin/nologin -g tomcat tomcat
 
-
 FROM os-base AS stage-download
 
 ARG GROUPER_CONTAINER_VERSION
@@ -42,9 +41,10 @@ ENV GROUPER_VERSION=$GROUPER_VERSION \
 
 COPY container_files/ /tmp/container_files/
 
-RUN chmod +x /tmp/container_files/docker-build-bin/*.sh
-
-RUN /tmp/container_files/docker-build-bin/containerDockerfileInstallGrouper.sh $JAVA_HOME $GROUPER_VERSION
+RUN chmod +x /tmp/container_files/docker-build-bin/*.sh /tmp/container_files/usr-local-bin/containerDockerfileInstallDos2unix.sh \
+   && /tmp/container_files/usr-local-bin/containerDockerfileInstallDos2unix.sh /tmp/container_files/docker-build-bin \
+   && /tmp/container_files/usr-local-bin/containerDockerfileInstallDos2unix.sh /tmp/container_files/usr-local-bin \
+   && /tmp/container_files/docker-build-bin/containerDockerfileInstallGrouper.sh $JAVA_HOME $GROUPER_VERSION
 
 
 FROM stage-download AS stage
@@ -52,7 +52,8 @@ FROM stage-download AS stage
 # Staging commands are in a new container so the maven downloads don't refresh for every adjustment
 COPY container_files_stage/ /tmp/container_files/
 
-RUN chmod +x /tmp/container_files/docker-build-bin/* \
+RUN chmod +x /tmp/container_files/docker-build-bin/*.sh \
+   && /tmp/container_files/usr-local-bin/containerDockerfileInstallDos2unix.sh /tmp/container_files/docker-build-bin/
    && /tmp/container_files/docker-build-bin/containerDockerfileConfigureGrouper.sh $JAVA_HOME $GROUPER_VERSION
 
 
