@@ -4,7 +4,7 @@ services:
     image: "postgres:14"
     restart: always
     ports:
-      - '5432:5432'
+      - '5434:5432'
     environment:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=pass
@@ -13,7 +13,7 @@ services:
     image: "IMAGE_VERSION"
     restart: always
     ports:
-      - '443:443'
+      - '8443:8443'
     command:
       - quickstart
     environment:
@@ -21,6 +21,5 @@ services:
       - GROUPER_MORPHSTRING_ENCRYPT_KEY=abcdefg12345dontUseThis
       - GROUPER_DATABASE_PASSWORD=pass
       - GROUPER_DATABASE_USERNAME=postgres
-      - GROUPER_DATABASE_URL=jdbc:postgresql://postgres:5432/postgres
-      - GROUPER_AUTO_DDL_UPTOVERSION=v2.6.*
-      - GROUPER_RUN_HSQLDB=false
+      - GROUPER_DATABASE_URL=jdbc:postgresql://IP_ADDRESS:5434/postgres
+      - GROUPER_AUTO_DDL_UPTOVERSION=v5.*.*

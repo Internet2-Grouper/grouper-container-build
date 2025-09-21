@@ -87,7 +87,8 @@ RUN ln -sf /usr/share/zoneinfo/UTC /etc/localtime \
     && chmod u-w $JAVA_HOME/lib/security/cacerts \
     && echo 'umask 002' >> /home/tomcat/.bashrc \
     && chmod +x /usr/local/bin/*.sh \
-    && /usr/local/bin/containerDockerfileInstallPermissions.sh tomcat root
+    && /usr/local/bin/containerDockerfileInstallPermissions.sh tomcat root \
+    && updatedb
 
 # testing container
 # see output with  docker build . --tag my:grouper

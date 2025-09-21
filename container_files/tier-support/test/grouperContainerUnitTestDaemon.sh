@@ -11,19 +11,23 @@ testContainerDaemon() {
 
   echo
   echo '################'
+  echo Running postgres
+  echo "$containerCommand run --detach --name postgres-$containerName -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=pass -p 5434:5432 postgres:14"
+  echo   
   echo Running container as daemon
-  echo "docker run --detach --name $containerName --publish 443:443 $imageName daemon"
+  echo "$containerCommand run --detach --name $containerName -e GROUPER_LOG_TO_HOST=true -e GROUPER_AUTO_DDL_UPTOVERSION=5.*.* -e GROUPER_DATABASE_URL=jdbc:postgresql://$ipAddress:5434/postgres -e GROUPER_DATABASE_USERNAME=postgres -e GROUPER_DATABASE_PASSWORD=pass -e GROUPER_MORPHSTRING_ENCRYPT_KEY=abcd1234 $imageName daemon"
   echo '################'
   echo
 
-  docker run --detach --name $containerName --publish 443:443 $imageName daemon
+  $containerCommand run --detach --name postgres-$containerName -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=pass -p 5434:5432 postgres:14
+  sleep 2
+
+  $containerCommand run --detach --name $containerName -e GROUPER_LOG_TO_HOST=true -e GROUPER_AUTO_DDL_UPTOVERSION=5.*.* -e GROUPER_DATABASE_URL=jdbc:postgresql://$ipAddress:5434/postgres -e GROUPER_DATABASE_USERNAME=postgres -e GROUPER_DATABASE_PASSWORD=pass -e GROUPER_MORPHSTRING_ENCRYPT_KEY=abcd1234 $imageName daemon
   sleep $globalSleepSecondsAfterRun
 
-  assertFileExists /opt/grouper/grouperWebapp/WEB-INF/libWs/axis2-kernel-1.6.4.jar
-  assertFileNotExists /opt/grouper/grouperWebapp/WEB-INF/lib/axis2-kernel-1.6.4.jar
+  assertFileExists /opt/grouper/grouperWebapp/WEB-INF/libWs/jakarta.ws.rs-api-2.1.6.jar
+  assertFileNotExists /opt/grouper/grouperWebapp/WEB-INF/lib/jakarta.ws.rs-api-2.1.6.jar
   assertFileNotExists /opt/grouper/grouperWebapp/WEB-INF/lib/stax-api-1.0-2.jar
-  assertFileExists "/opt/grouper/grouperWebapp/WEB-INF/lib/grouper-messaging-activemq-$grouperVersion.jar"
-  assertFileExists "/opt/grouper/grouperWebapp/WEB-INF/libUiAndDaemon/grouper-messaging-activemq-$grouperVersion.jar"
 
   assertEnvVar GROUPERWS_URL_CONTEXT "grouper-ws"
   assertEnvVar GROUPER_CHOWN_DIRS "true"
@@ -49,7 +53,7 @@ testContainerDaemon() {
 
   assertNotListeningOnPort 443
   assertNotListeningOnPort 80
-  assertListeningOnPort 8009
+  assertListeningOnPort 8443
   assertNotListeningOnPort 9001
 
 }

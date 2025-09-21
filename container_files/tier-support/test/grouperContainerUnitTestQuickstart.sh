@@ -12,21 +12,21 @@ testContainerQuickstart() {
   echo
   echo '################'
   echo Running container as quickstart
-  echo "docker-compose up"
+  echo "$containerCommand compose up -d"
   echo '################'
   echo
 
   cp docker-compose.yaml.txt docker-compose.yaml
-  sed -i "s|IMAGE_VERSION|$imageName|g" docker-compose.yaml
+  sed -i.bak "s|IMAGE_VERSION|$imageName|g" docker-compose.yaml
+  sed -i.bak "s|IP_ADDRESS|$ipAddress|g" docker-compose.yaml  
   
-  docker-compose up
+  $containerCommand compose up -d
   sleep $globalSleepSecondsAfterRun
+  
+  export containerName=groupertest-grouper-1
 
-  assertFileExists /opt/grouper/grouperWebapp/WEB-INF/libWs/axis2-kernel-1.6.4.jar
-  assertFileExists /opt/grouper/grouperWebapp/WEB-INF/lib/axis2-kernel-1.6.4.jar
-  assertFileExists /opt/grouper/grouperWebapp/WEB-INF/lib/stax-api-1.0-2.jar
-  assertFileExists "/opt/grouper/grouperWebapp/WEB-INF/lib/grouper-messaging-activemq-$grouperVersion.jar"
-  assertFileExists "/opt/grouper/grouperWebapp/WEB-INF/libUiAndDaemon/grouper-messaging-activemq-$grouperVersion.jar"
+  assertFileExists /opt/grouper/grouperWebapp/WEB-INF/libWs/jakarta.ws.rs-api-2.1.6.jar
+  assertFileExists /opt/grouper/grouperWebapp/WEB-INF/lib/jakarta.ws.rs-api-2.1.6.jar
 
   assertFileContains /opt/grouper/grouperWebapp/WEB-INF/classes/grouper.hibernate.properties grouperPasswordConfigOverride_UI_GrouperSystem_pass.elConfig
 
@@ -57,55 +57,47 @@ testContainerQuickstart() {
 
   assertNumberOfTomcatProcesses 1
 
-  assertListeningOnPort 443
-  assertListeningOnPort 80
-  assertListeningOnPort 8009
-  assertListeningOnPort 9001
+  assertListeningOnPort 8443
 
-  curl -L -k -u GrouperSystem:thisPassIsCopyrightedDontUse https://localhost -o index.html
+  curl -L -k -u GrouperSystem:thisPassIsCopyrightedDontUse https://localhost:8443 -o index.html
   assertLocalFileContains index.html document.location.href
 
-  curl -L -k https://localhost/grouper/grouperUi/app/UiV2Main.index?operation=UiV2Main.indexMain -o index.html
+  curl -L -k https://localhost:8443/grouper/grouperUi/app/UiV2Main.index?operation=UiV2Main.indexMain -o index.html
   assertLocalFileContains index.html 'HTTP Status 401'
 
-  curl -L -k -u GrouperSystem:XthisPassIsCopyrightedDontUse https://localhost/grouper/grouperUi/app/UiV2Main.index?operation=UiV2Main.indexMain -o index.html
+  curl -L -k -u GrouperSystem:XthisPassIsCopyrightedDontUse https://localhost:8443/grouper/grouperUi/app/UiV2Main.index?operation=UiV2Main.indexMain -o index.html
   assertLocalFileContains index.html 'HTTP Status 401'
 
-  curl -L -k -u GrouperSystem:thisPassIsCopyrightedDontUse https://localhost/grouper/grouperUi/app/UiV2Main.index?operation=UiV2Main.indexMain -o index.html
+  curl -L -k -u GrouperSystem:thisPassIsCopyrightedDontUse https://localhost:8443/grouper/grouperUi/app/UiV2Main.index?operation=UiV2Main.indexMain -o index.html
   assertLocalFileContains index.html 'end index.jsp'
 
-  curl -L -k https://localhost/grouper-ws/servicesRest/v2_4_000/subjects/GrouperSystem -o index.html
+  curl -L -k https://localhost:8443/grouper/servicesRest/v2_4_000/subjects/GrouperSystem -o index.html
   assertLocalFileContains index.html 'HTTP Status 401'
 
-  curl -L -k -u GrouperSystem:XthisPassIsCopyrightedDontUse https://localhost/grouper-ws/servicesRest/v2_4_000/subjects/GrouperSystem -o index.html
+  curl -L -k -u GrouperSystem:XthisPassIsCopyrightedDontUse https://localhost:8443/grouper/servicesRest/v2_4_000/subjects/GrouperSystem -o index.html
   assertLocalFileContains index.html 'HTTP Status 401'
 
-  curl -L -k -u GrouperSystem:thisPassIsCopyrightedDontUse https://localhost/grouper-ws/servicesRest/v2_4_000/subjects/GrouperSystem -o index.html
+  curl -L -k -u GrouperSystem:thisPassIsCopyrightedDontUse https://localhost:8443/grouper/servicesRest/v2_4_000/subjects/GrouperSystem -o index.html
   assertLocalFileContains index.html '"resultCode":"SUCCESS"'
 
-  docker stop $containerName
-  docker start $containerName
+  $containerCommand stop $containerName
+  $containerCommand start $containerName
 
   sleep $globalSleepSecondsAfterRun
 
   assertNumberOfTomcatProcesses 1
 
-  assertListeningOnPort 443
-  assertListeningOnPort 80
-  assertListeningOnPort 8009
-  assertListeningOnPort 9001
+  assertListeningOnPort 8443
 
-  curl -L -k -u GrouperSystem:thisPassIsCopyrightedDontUse https://localhost -o index.html
+  curl -L -k -u GrouperSystem:thisPassIsCopyrightedDontUse https://localhost:8443 -o index.html
   assertLocalFileContains index.html document.location.href
 
-  curl -L -k -u GrouperSystem:thisPassIsCopyrightedDontUse https://localhost/grouper/grouperUi/app/UiV2Main.index?operation=UiV2Main.indexMain -o index.html
+  curl -L -k -u GrouperSystem:thisPassIsCopyrightedDontUse https://localhost:8443/grouper/grouperUi/app/UiV2Main.index?operation=UiV2Main.indexMain -o index.html
   assertLocalFileContains index.html 'end index.jsp'
 
-  containerCommandResultEquals "ps -ef | grep root | grep cat | grep -v grep | wc -l" 6
-  containerCommandResultEquals "ps -ef | grep root | grep awk | grep grouper | wc -l" 1
-  containerCommandResultEquals "ps -ef | grep root | grep awk | grep tomcat | wc -l" 1
+  containerCommandResultEquals "ps -ef | grep tomcat | grep -v grep | grep -v root | wc -l" 1
 
-  docker-compose down
+  $containerCommand compose down
   rm docker-compose.yaml
 }
 export -f testContainerQuickstart

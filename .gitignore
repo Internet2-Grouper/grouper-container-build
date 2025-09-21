@@ -9,3 +9,4 @@ bin/stop.sh
 bin/test.sh
 /.project
 **/*~
+**/.DS_Store

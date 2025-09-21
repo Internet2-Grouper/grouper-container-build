@@ -5,10 +5,20 @@ dockerRemoveContainer() {
     echo "You must enter exactly 0 arguments"
     exit 1
   fi
-  if [ "$(docker ps -a | grep $containerName)" ]
+  if [ "$($containerCommand ps -a | grep $containerName)" ]
     then
-      docker rm -f $containerName
+      $containerCommand rm -f $containerName
+      $containerCommand rm -f postgres-$containerName
   fi
+  if [ "$($containerCommand ps -a | grep groupertest-grouper-1)" ]
+    then
+      $containerCommand rm -f groupertest-grouper-1
+  fi
+  if [ "$($containerCommand ps -a | grep groupertest-postgres-1)" ]
+    then
+      $containerCommand rm -f groupertest-postgres-1
+  fi
+  
 }
 
 dockerRemoveSubimage() {
@@ -18,9 +28,9 @@ dockerRemoveSubimage() {
   fi
   subimageId="my_$containerName"
   subimageName="$subimageId:latest"
-  if [ "$(docker images | grep $subimageId)" ]
+  if [ "$($containerCommand images | grep $subimageId)" ]
     then
-      docker rmi -f $subimageName
+      $containerCommand rmi -f $subimageName
   fi
 }
 
@@ -91,7 +101,7 @@ assertFileContains() {
     exit 1
   fi
 
-  local command="docker exec -it $containerName grep '$2' $1 | wc -l | xargs"
+  local command="$containerCommand exec -it $containerName grep '$2' $1 | wc -l | xargs"
   local var="$(runCommand "$command")"
   assertLessThan "file $1 should contain at least one '$2'" "0" "$var"
 }
@@ -114,7 +124,7 @@ assertFileNotContains() {
     exit 1
   fi
 
-  local command="docker exec -it $containerName grep '$2' $1 | wc -l | xargs"
+  local command="$containerCommand exec -it $containerName grep '$2' $1 | wc -l | xargs"
   local var="$(runCommand "$command")"
   assertEquals "file $1 should not contain '$2'" "0" "$var"
 }
@@ -125,7 +135,7 @@ assertFileExists() {
     echo "You must enter exactly 1 arguments: file to check"
     exit 1
   fi
-  local command="docker exec -it $containerName grouperTestFileExist.sh $1 | wc -l | xargs"
+  local command="$containerCommand exec -it $containerName grouperTestFileExist.sh $1 | wc -l | xargs"
   local var="$(runCommand "$command")"
   assertEquals "file $1 should exist" "1" "$var"
 }
@@ -136,7 +146,7 @@ assertFileNotExists() {
     echo "You must enter exactly 1 arguments: file to check"
     exit 1
   fi
-  local command="docker exec -it $containerName grouperTestFileExist.sh $1 | wc -l | xargs"
+  local command="$containerCommand exec -it $containerName grouperTestFileExist.sh $1 | wc -l | xargs"
   local var="$(runCommand "$command")"
   assertEquals "file $1 should not exist" "0" "$var"
 }
@@ -147,7 +157,7 @@ assertListeningOnPort() {
     exit 1
   fi
 
-  local command="docker exec -it $containerName netstat -pan | grep LISTEN | grep ':$1 ' | wc -l | xargs"
+  local command="$containerCommand exec -it $containerName netstat -pan | grep LISTEN | grep ':$1 ' | wc -l | xargs"
   local var="$(runCommand "$command")"
   assertEquals "listening on port $1" "1" "$var"
 }
@@ -158,7 +168,7 @@ assertNotListeningOnPort() {
     exit 1
   fi
 
-  local command="docker exec -it $containerName netstat -pan | grep LISTEN | grep ':$1 ' | wc -l | xargs"
+  local command="$containerCommand exec -it $containerName netstat -pan | grep LISTEN | grep ':$1 ' | wc -l | xargs"
   local var="$(runCommand "$command")"
   assertEquals "not listening on port $1" "0" "$var"
 }
@@ -169,7 +179,7 @@ containerCommandResultEquals() {
     echo "You must enter exactly 2 arguments: the command to run and the expected result"
     exit 1
   fi
-  local command="docker exec $containerName $1"
+  local command="$containerCommand exec $containerName $1"
   local var="$(runCommand "$command")"
   assertEquals "$1" "$2" "$var"
 
@@ -192,7 +202,7 @@ assertNumberOfTomcatProcesses() {
     echo "You must enter exactly 1 arguments: the number of tomcat processes"
     exit 1
   fi
-  local command="docker exec -it $containerName ps -ef | grep "^tomcat" | wc -l | xargs"
+  local command="$containerCommand exec -it $containerName ps -ef | grep "^tomcat" | wc -l | xargs"
   local var="$(runCommand "$command")"
   assertEquals "tomcat process count" "$1" "$var"
 }
@@ -202,7 +212,7 @@ assertEnvVar() {
     echo "You must enter exactly 2 arguments: the env var name and value"
     exit 1
   fi
-  local command="docker exec -it --user tomcat $containerName grouperTestPrintEnv.sh $1 | xargs"
+  local command="$containerCommand exec -it --user tomcat $containerName grouperTestPrintEnv.sh $1 | xargs"
   local var="$(runCommand "$command")"
   assertEquals "env var $1" "$2" "$var"
 }
@@ -212,7 +222,7 @@ assertEnvVarNot() {
     echo "You must enter exactly 2 arguments: the env var name and value"
     exit 1
   fi
-  local command="docker exec -it --user tomcat $containerName grouperTestPrintEnv.sh $1 | xargs"
+  local command="$containerCommand exec -it --user tomcat $containerName grouperTestPrintEnv.sh $1 | xargs"
   local var="$(runCommand "$command")"
   assertNotEquals "env var $1" "$2" "$var"
 }

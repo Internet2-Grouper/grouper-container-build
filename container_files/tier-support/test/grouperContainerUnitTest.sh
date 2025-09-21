@@ -1,17 +1,19 @@
 #!/bin/bash
 
-if [ "$#" -ne 4 ]; then
-  echo "You must enter exactly 4 command line arguments: container-name, image-name, container version, and grouper version, e.g. grouper-test my-grouper-2.5.27:latest 2.5.27 2.5.27"
+if [ "$#" -ne 6 ]; then
+  echo "You must enter exactly 5 command line arguments: container-command (docker|podman), container-name, image-name, container version, grouper version, and IP address, e.g. docker grouper-test my-grouper-2.5.27:latest 2.5.27 2.5.27 10.0.0.195"
   exit 1
 fi
 
-expectedSuccesses=716
+expectedSuccesses=327
 
-export containerName=$1
-export imageName=$2
-export containerVersion=$3
-export grouperVersion=$4
-export globalSleepSecondsAfterRun=10
+export containerCommand=$1
+export containerName=$2
+export imageName=$3
+export containerVersion=$4
+export grouperVersion=$5
+export ipAddress=$6
+export globalSleepSecondsAfterRun=60
 export globalExitOnError=false
 
 export successCount=0
