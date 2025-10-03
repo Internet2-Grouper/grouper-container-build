@@ -1,9 +1,9 @@
-ARG GROUPER_CONTAINER_VERSION=5.20.6_testScript
-ARG GROUPER_VERSION=5.20.6
+ARG GROUPER_CONTAINER_VERSION=5.21.0
+ARG GROUPER_VERSION=5.21.0
 ARG TOMCAT_VERSION=9.0.108
 ARG JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto
 
-FROM --platform=$TARGETPLATFORM rockylinux/rockylinux:9.4 AS os-base
+FROM --platform=$TARGETPLATFORM rockylinux/rockylinux:9.6 AS os-base
 
 LABEL author="tier-packaging@internet2.edu <tier-packaging@internet2.edu>" \
       Vendor="TIER" \

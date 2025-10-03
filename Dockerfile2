@@ -36,7 +36,6 @@ ARG JAVA_VERSION=1.8.0
 
 COPY container_files/docker-build-bin /opt/container_files/docker-build-bin/
 COPY container_files/morphString.properties /opt/container_files/
-COPY container_files/grouper.installer.properties /opt/container_files/
 RUN mkdir /opt/container_files/java-corretto
 COPY container_files/java-corretto/corretto-signing-key.pub /opt/container_files/java-corretto
 COPY container_files/tier-support /opt/container_files/tier-support/
