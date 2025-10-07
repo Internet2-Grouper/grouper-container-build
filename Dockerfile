@@ -1,5 +1,5 @@
-ARG GROUPER_CONTAINER_VERSION=5.21.2
-ARG GROUPER_VERSION=5.21.2
+ARG GROUPER_CONTAINER_VERSION=5.21.3
+ARG GROUPER_VERSION=5.21.3
 ARG TOMCAT_VERSION=9.0.108
 ARG JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto
 
@@ -87,6 +87,9 @@ RUN ln -sf /usr/share/zoneinfo/UTC /etc/localtime \
     && chmod u-w $JAVA_HOME/lib/security/cacerts \
     && echo 'umask 002' >> /home/tomcat/.bashrc \
     && chmod +x /usr/local/bin/*.sh \
+    && mkdir -p /opt/container_files/docker-build-bin \
+    && cp /usr/local/bin/containerDockerfileInstallPermissions.sh /opt/container_files/docker-build-bin/ \
+    && chmod +x /opt/container_files/docker-build-bin/containerDockerfileInstallPermissions.sh \
     && /usr/local/bin/containerDockerfileInstallPermissions.sh tomcat root \
     && updatedb
 
