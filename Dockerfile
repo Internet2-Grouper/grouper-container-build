@@ -79,7 +79,8 @@ COPY --from=stage /tmp/stage/grouper/$GROUPER_VERSION/container /opt
 
 COPY container_files/usr-local-bin/ /usr/local/bin/
 
-RUN /usr/local/bin/containerDockerfileCleanupGrouper.sh
+RUN chmod +x /usr/local/bin/*.sh \
+  && /usr/local/bin/containerDockerfileCleanupGrouper.sh
 
 # testing container
 # see output with  docker build . --tag my:grouper
