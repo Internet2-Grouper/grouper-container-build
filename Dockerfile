@@ -79,19 +79,7 @@ COPY --from=stage /tmp/stage/grouper/$GROUPER_VERSION/container /opt
 
 COPY container_files/usr-local-bin/ /usr/local/bin/
 
-RUN ln -sf /usr/share/zoneinfo/UTC /etc/localtime \
-    && rm -f /etc/alternatives/java \
-    && ln -s $JAVA_HOME/bin/java /etc/alternatives/java \
-    && chmod u+w $JAVA_HOME/lib/security/cacerts \
-    && /usr/lib/jvm/java/bin/keytool -import -noprompt -cacerts -storepass changeit -alias "localhost" -file "/opt/grouper/certs/localhost.pem" \
-    && chmod u-w $JAVA_HOME/lib/security/cacerts \
-    && echo 'umask 002' >> /home/tomcat/.bashrc \
-    && chmod +x /usr/local/bin/*.sh \
-    && mkdir -p /opt/container_files/docker-build-bin \
-    && cp /usr/local/bin/containerDockerfileInstallPermissions.sh /opt/container_files/docker-build-bin/ \
-    && chmod +x /opt/container_files/docker-build-bin/containerDockerfileInstallPermissions.sh \
-    && /usr/local/bin/containerDockerfileInstallPermissions.sh tomcat root \
-    && updatedb
+RUN /usr/local/bin/containerDockerfileCleanupGrouper.sh
 
 # testing container
 # see output with  docker build . --tag my:grouper

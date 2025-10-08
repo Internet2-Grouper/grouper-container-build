@@ -6,7 +6,7 @@
 
 
 printLog() {
-    echo "grouperDockerfile; INFO: (containerDockerfileInstallGrouper.sh) $1"
+    echo "grouperDockerfile; INFO: (containerDockerfileConfigureGrouper.sh) $1"
 }
 
 runCmd() {
@@ -128,9 +128,6 @@ runCmd "rsync -avzpl $mountDir/tier-support $containerDir"
 # Make logs dir
 runCmd "mkdir -p $containerDir/grouper/logs"
 
-# Make slashRoot
-runCmd "mkdir -p $containerDir/grouper/slashRoot"
-
 
 # Clean up tomcat
 runCmd "rm -rf $containerTomcatDir/webapps/ROOT $containerTomcatDir/webapps/examples $containerTomcatDir/webapps/docs/ $containerTomcatDir/webapps/host-manager/ $containerTomcatDir/webapps/manager/ $containerTomcatDir/logs/* $containerTomcatDir/temp/* $containerTomcatDir/work/* $containerTomcatDir/conf/logging.properties"
@@ -164,19 +161,19 @@ runCmd "cp $containerTomcatDir/conf/Catalina/localhost/grouper.xml $containerDir
 runCmd "cp $webAppDir/WEB-INF/web.xml $containerDir/tier-support/originalFiles"
 
 # change ownership over everything. Don't fail the following commands if nothing was found
-runCmd "find $containerDir/grouper $containerDir/tier-support $containerDir/tomcat  $containerDir/usr-local-bin $JAVA_HOME/lib/security/cacerts -path $containerDir/grouper/slashRoot -prune -o -path $containerDir/grouper/logs -prune -o -print0 | xargs -0 chown tomcat.root  || true"
+runCmd "find $containerDir/grouper $containerDir/tier-support $containerDir/tomcat  $containerDir/usr-local-bin $JAVA_HOME/lib/security/cacerts -print0 | xargs -0 chown tomcat.root  || true"
 
 # directory permissions
-runCmd "find $containerDir/grouper $containerDir/tier-support $containerDir/usr-local-bin -path $containerDir/grouper/slashRoot -prune -o -path $containerDir/grouper/logs -prune -o -type d -print0 | xargs -0 chmod g+rwxs || true"
+runCmd "find $containerDir/grouper $containerDir/tier-support $containerDir/usr-local-bin -type d -print0 | xargs -0 chmod g+rwxs || true"
 
 # file permissions
-runCmd "find $containerDir/grouper $containerDir/tier-support $containerDir/usr-local-bin $JAVA_HOME/lib/security/cacerts -path $containerDir/grouper/slashRoot -prune -o -path $containerDir/grouper/logs -prune -o -type f -print0 | xargs -0 chmod g+rw || true"
+runCmd "find $containerDir/grouper $containerDir/tier-support $containerDir/usr-local-bin $JAVA_HOME/lib/security/cacerts -type f -print0 | xargs -0 chmod g+rw || true"
 
 # remove non-group write
-runCmd "find $containerDir/grouper $containerDir/tier-support $containerDir/usr-local-bin $JAVA_HOME/lib/security/cacerts -path $containerDir/grouper/slashRoot -prune -o -path $containerDir/grouper/logs -prune -print0 | xargs -0 chmod o-w || true"
+runCmd "find $containerDir/grouper $containerDir/tier-support $containerDir/usr-local-bin $JAVA_HOME/lib/security/cacerts -print0 | xargs -0 chmod o-w || true"
 
 # set shell scripts to executable
-runCmd "find $containerDir/grouper $containerDir/tier-support $containerDir/tomcat -path $containerDir/grouper/slashRoot -prune -o -path $containerDir/grouper/logs -prune -o -type f -name \*.sh -print0 | xargs -0 chmod +x || true"
+runCmd "find $containerDir/grouper $containerDir/tier-support $containerDir/tomcat -type f -name \*.sh -print0 | xargs -0 chmod +x || true"
 
 # permissions on certs
 #dont fail since if no files then it exits with 1
