@@ -7,7 +7,7 @@
 # Layout overview:
 #   os-base        -> Base layer that installs core OS packages via helper scripts
 #   stage-download -> Downloads/installs Grouper bits using helper scripts
-#   stage          -> Performs configuration (separate to cache Maven/Gradle layers)
+#   stage          -> Performs configuration
 #   grouper        -> Final runtime image with copied artifacts and entrypoint
 #
 # Notes:
@@ -35,6 +35,8 @@ LABEL author="tier-packaging@internet2.edu <tier-packaging@internet2.edu>" \
       ImageType="Grouper" \
       ImageName=$imagename \
       ImageOS=centos7
+
+COPY container_files/ /tmp/container_files/
 
 # Ensure helper scripts are executable, normalize line endings, then install OS/base deps.
 # The install script is expected to: (1) install packages, (2) install java,
