@@ -1,8 +1,33 @@
+# ----------------------------------------------------------------------------
+# Grouper Container Dockerfile
+#
+# This file builds a multi-stage image for running Grouper on Tomcat with
+# Amazon Corretto 17 on Rocky Linux 9.
+#
+# Layout overview:
+#   os-base        -> Base layer that installs core OS packages via helper scripts
+#   stage-download -> Downloads/installs Grouper bits using helper scripts
+#   stage          -> Performs configuration (separate to cache Maven/Gradle layers)
+#   grouper        -> Final runtime image with copied artifacts and entrypoint
+#
+# Notes:
+# - Build arguments below can be overridden at build time, e.g.:
+#     docker build --build-arg GROUPER_VERSION=5.21.4 ...
+# - Keep JAVA_HOME consistent across stages (we set a default and pass it through).
+# - Helper scripts live under container_files/ and are executed inside stages.
+# ----------------------------------------------------------------------------
+
+# ------------------------
+# Build-time arguments
+# ------------------------
 ARG GROUPER_CONTAINER_VERSION=5.21.3
 ARG GROUPER_VERSION=5.21.3
 ARG TOMCAT_VERSION=9.0.108
 ARG JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto
 
+# ------------------------
+# Base OS stage
+# ------------------------
 FROM --platform=$TARGETPLATFORM rockylinux/rockylinux:9.6 AS os-base
 
 LABEL author="tier-packaging@internet2.edu <tier-packaging@internet2.edu>" \
@@ -11,22 +36,19 @@ LABEL author="tier-packaging@internet2.edu <tier-packaging@internet2.edu>" \
       ImageName=$imagename \
       ImageOS=centos7
 
-#  net-tools curl mlocate strace telnet man vim rsyslog cron mod_ssl cronie
-RUN dnf update -y \
-&& dnf --allowerasing install -y logrotate python3-pip rsync sudo patch wget tar unzip dos2unix file net-tools diffutils curl mlocate logrotate strace telnet man vim rsyslog cronie findutils procps \
-&& pip3 install --upgrade setuptools \
-&& dnf clean -y all
+# Ensure helper scripts are executable, normalize line endings, then install OS/base deps.
+# The install script is expected to: (1) install packages, (2) install java,
+# and (3) install the tomcat user/group
+RUN chmod +x /tmp/container_files/docker-build-bin/*.sh /tmp/container_files/usr-local-bin/containerDockerfileInstallDos2unix.sh \
+   && /tmp/container_files/usr-local-bin/containerDockerfileInstallDos2unix.sh /tmp/container_files/docker-build-bin/ \
+   && /tmp/container_files/docker-build-bin/containerDockerfileInstallPackages.sh $JAVA_HOME $GROUPER_VERSION
 
-# Install Corretto Java JDK (newer more arch independent way)
-RUN rpm --import https://yum.corretto.aws/corretto.key \
-    && curl -L --retry 3 --retry-delay 5 --fail -o /etc/yum.repos.d/corretto.repo https://yum.corretto.aws/corretto.repo \
-    && dnf --allowerasing install -y java-17-amazon-corretto-devel
-
-RUN groupadd -g 994 -r tomcat \
-    && useradd -u 996 -r -m -s /sbin/nologin -g tomcat tomcat
-
+# ------------------------
+# Download/installation stage
+# ------------------------
 FROM os-base AS stage-download
 
+# Re-declare args we need in this stage (Docker isolates ARG between stages)
 ARG GROUPER_CONTAINER_VERSION
 ARG GROUPER_VERSION
 ARG TOMCAT_VERSION
@@ -41,26 +63,30 @@ ENV GROUPER_VERSION=$GROUPER_VERSION \
 
 COPY container_files/ /tmp/container_files/
 
-# TODO take this out after cache is turned off
-ADD "https://www.random.org/cgi-bin/randbyte?nbytes=10&format=h" skipcache
-
+# Download and install Grouper artifacts.
+# Keep this stage minimal to maximize Docker layer caching.
 RUN chmod +x /tmp/container_files/docker-build-bin/*.sh /tmp/container_files/usr-local-bin/containerDockerfileInstallDos2unix.sh \
-   && /tmp/container_files/usr-local-bin/containerDockerfileInstallDos2unix.sh /tmp/container_files/docker-build-bin \
-   && /tmp/container_files/usr-local-bin/containerDockerfileInstallDos2unix.sh /tmp/container_files/usr-local-bin \
+   && /tmp/container_files/usr-local-bin/containerDockerfileInstallDos2unix.sh /tmp/container_files/docker-build-bin/ \
    && /tmp/container_files/docker-build-bin/containerDockerfileInstallGrouper.sh $JAVA_HOME $GROUPER_VERSION
 
-
+# ------------------------
+# Configuration stage (separate for better caching of heavy downloads)
+# ------------------------
 FROM stage-download AS stage
 
 # Staging commands are in a new container so the maven downloads don't refresh for every adjustment
 COPY container_files_stage/ /tmp/container_files/
 
-RUN chmod +x /tmp/container_files/docker-build-bin/*.sh \
+# Execute configuration against the staged files
+RUN chmod +x /tmp/container_files/docker-build-bin/*.sh /tmp/container_files/usr-local-bin/containerDockerfileInstallDos2unix.sh \
    && /tmp/container_files/usr-local-bin/containerDockerfileInstallDos2unix.sh /tmp/container_files/docker-build-bin/ \
    && /tmp/container_files/docker-build-bin/containerDockerfileConfigureGrouper.sh $JAVA_HOME $GROUPER_VERSION
 
 
 
+# ------------------------
+# Final runtime image
+# ------------------------
 FROM os-base AS grouper
 
 ARG GROUPER_CONTAINER_VERSION
@@ -79,7 +105,12 @@ COPY --from=stage /tmp/stage/grouper/$GROUPER_VERSION/container /opt
 
 COPY container_files/usr-local-bin/ /usr/local/bin/
 
+# Final cleanup and normalization:
+# - Ensure scripts are executable
+# - Normalize line endings on /usr/local/bin/*
+# - Run project-specific cleanup routine to slim the image
 RUN chmod +x /usr/local/bin/*.sh \
+  && /tmp/container_files/usr-local-bin/containerDockerfileInstallDos2unix.sh /usr/local/bin/ \
   && /usr/local/bin/containerDockerfileCleanupGrouper.sh
 
 # testing container
@@ -89,9 +120,15 @@ RUN chmod +x /usr/local/bin/*.sh \
 # docker exec -it mygrouper bash
 
 WORKDIR /opt/grouper/grouperWebapp/WEB-INF/
+
+# Expose common HTTP/HTTPS and Tomcat ports. Map as needed at runtime with -p.
 EXPOSE 80 443 8080 8443
+
+# You can define a real HEALTHCHECK command if you want active health probing
 HEALTHCHECK NONE
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
+
+# Debug alternatives (uncomment to test networking or keep container alive):
 #ENTRYPOINT ["ping"]
 #CMD ["google.com"]

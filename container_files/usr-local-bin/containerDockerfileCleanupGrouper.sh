@@ -29,13 +29,11 @@ runCmd "chmod u+w ${JAVA_HOME}/lib/security/cacerts"
 runCmd "/usr/lib/jvm/java/bin/keytool -import -noprompt -cacerts -storepass changeit -alias localhost -file /opt/grouper/certs/localhost.pem"
 runCmd "chmod u-w ${JAVA_HOME}/lib/security/cacerts"
 runCmd "printf '%s\n' 'umask 002' >> /home/tomcat/.bashrc"
-runCmd "find /usr/local/bin -maxdepth 1 -type f -name '*.sh' -exec chmod +x {} +"
+
 runCmd "mkdir -p /opt/container_files/docker-build-bin"
 runCmd "cp /usr/local/bin/containerDockerfileInstallPermissions.sh /opt/container_files/docker-build-bin/"
 runCmd "chmod +x /opt/container_files/docker-build-bin/containerDockerfileInstallPermissions.sh"
-runCmd "/usr/local/bin/containerDockerfileInstallPermissions.sh tomcat root"
-runCmd "chown -R tomcat.root /opt/grouper/logs"
-runCmd "chmod -R g+rwxs /opt/grouper/logs"
-runCmd "chmod -R o-w /opt/grouper/logs"
+
+runCmd "find /usr/local/bin -maxdepth 1 -type f -name '*.sh' -exec chmod +x {} +"
 runCmd "updatedb"
 

@@ -181,3 +181,8 @@ runCmd "find $containerDir/grouper/certs/keys -type f -print0 | xargs -0 chmod -
 
 # bin file executable
 runCmd "find  $containerDir/usr-local-bin -type f -print0 | xargs -0 chmod +x || true"
+
+runCmd "chown -R tomcat.root $containerDir/grouper/logs"
+runCmd "chmod -R g+rwxs $containerDir/grouper/logs"
+runCmd "chmod -R o-w $containerDir/grouper/logs"
+
