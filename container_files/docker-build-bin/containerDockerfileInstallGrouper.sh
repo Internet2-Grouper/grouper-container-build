@@ -35,7 +35,7 @@ containerDir=/tmp/stage/grouper/$GROUPER_VERSION/container
 containerTomcatDir=$containerDir/tomcat
 webAppDir=$containerDir/grouper/grouperWebapp
 # before the edu path
-sonatypePrefix=https://oss.sonatype.org/content/repositories/releases
+sonatypePrefix=https://repo1.maven.org/maven2
 
 i2ServerBase=https://software.internet2.edu/grouper
 mvnVersion=3.6.3
