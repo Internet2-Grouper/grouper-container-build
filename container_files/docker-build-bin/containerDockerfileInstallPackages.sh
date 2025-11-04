@@ -31,12 +31,12 @@ runCmd "groupadd -g 994 -r tomcat"
 runCmd "useradd -u 996 -r -m -s /sbin/nologin -g tomcat tomcat"
 
 # file ownership
-runCmd "chown -R tomcat.root /home/tomcat $JAVA_HOME/lib/security/cacerts"
+runCmd "chown -R tomcat.root /home/tomcat /usr/lib/jvm/java-17-amazon-corretto/lib/security/cacerts"
 
 # file permissions
 runCmd "chmod g+rwxs /home/tomcat"
-runCmd "chmod -R g+rw /home/tomcat $JAVA_HOME/lib/security/cacerts"
+runCmd "chmod -R g+rw /home/tomcat /usr/lib/jvm/java-17-amazon-corretto/lib/security/cacerts"
 
 # remove non-group write
-runCmd "find $JAVA_HOME/lib/security/cacerts -type f -print0 | xargs -0 chmod o-w || true"
+runCmd "find /usr/lib/jvm/java-17-amazon-corretto/lib/security/cacerts -type f -print0 | xargs -0 chmod o-w || true"
 
