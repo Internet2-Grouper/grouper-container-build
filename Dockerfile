@@ -28,7 +28,8 @@ ARG JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto
 ENV GROUPER_VERSION=$GROUPER_VERSION \
     GROUPER_CONTAINER_VERSION=$GROUPER_CONTAINER_VERSION \
     TOMCAT_VERSION=$TOMCAT_VERSION \
-    JAVA_HOME=$JAVA_HOME \
+    JAVA_HOME=$JAVA_HOME
+    
 # ------------------------
 # Base OS stage
 # ------------------------
