@@ -161,16 +161,16 @@ runCmd "cp $containerTomcatDir/conf/Catalina/localhost/grouper.xml $containerDir
 runCmd "cp $webAppDir/WEB-INF/web.xml $containerDir/tier-support/originalFiles"
 
 # change ownership over everything. Don't fail the following commands if nothing was found
-runCmd "find $containerDir/grouper $containerDir/tier-support $containerDir/tomcat  $containerDir/usr-local-bin $JAVA_HOME/lib/security/cacerts -print0 | xargs -0 chown tomcat.root  || true"
+runCmd "find $containerDir/grouper $containerDir/tier-support $containerDir/tomcat  $containerDir/usr-local-bin -print0 | xargs -0 chown tomcat.root || true"
 
 # directory permissions
-runCmd "find $containerDir/grouper $containerDir/tier-support $containerDir/usr-local-bin -type d -print0 | xargs -0 chmod g+rwxs || true"
+runCmd "find $containerDir/grouper $containerDir/tier-support $containerDir/tomcat $containerDir/usr-local-bin -type d -print0 | xargs -0 chmod g+rwxs || true"
 
 # file permissions
-runCmd "find $containerDir/grouper $containerDir/tier-support $containerDir/usr-local-bin $JAVA_HOME/lib/security/cacerts -type f -print0 | xargs -0 chmod g+rw || true"
+runCmd "find $containerDir/grouper $containerDir/tier-support $containerDir/tomcat $containerDir/usr-local-bin -type f -print0 | xargs -0 chmod g+rw || true"
 
 # remove non-group write
-runCmd "find $containerDir/grouper $containerDir/tier-support $containerDir/usr-local-bin $JAVA_HOME/lib/security/cacerts -print0 | xargs -0 chmod o-w || true"
+runCmd "find $containerDir/grouper $containerDir/tier-support $containerDir/tomcat $containerDir/usr-local-bin -print0 | xargs -0 chmod o-w || true"
 
 # set shell scripts to executable
 runCmd "find $containerDir/grouper $containerDir/tier-support $containerDir/tomcat -type f -name \*.sh -print0 | xargs -0 chmod +x || true"
@@ -181,8 +181,4 @@ runCmd "find $containerDir/grouper/certs/keys -type f -print0 | xargs -0 chmod -
 
 # bin file executable
 runCmd "find  $containerDir/usr-local-bin -type f -print0 | xargs -0 chmod +x || true"
-
-runCmd "chown -R tomcat.root $containerDir/grouper/logs"
-runCmd "chmod -R g+rwxs $containerDir/grouper/logs"
-runCmd "chmod -R o-w $containerDir/grouper/logs"
 

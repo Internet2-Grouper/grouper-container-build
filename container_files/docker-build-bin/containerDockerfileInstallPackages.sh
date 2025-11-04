@@ -29,3 +29,14 @@ runCmd "dnf --allowerasing install -y java-17-amazon-corretto-devel"
 
 runCmd "groupadd -g 994 -r tomcat"
 runCmd "useradd -u 996 -r -m -s /sbin/nologin -g tomcat tomcat"
+
+# file ownership
+runCmd "chown -R tomcat.root /home/tomcat $JAVA_HOME/lib/security/cacerts"
+
+# file permissions
+runCmd "chmod g+rwxs /home/tomcat"
+runCmd "chmod -R g+rw /home/tomcat $JAVA_HOME/lib/security/cacerts"
+
+# remove non-group write
+runCmd "find $JAVA_HOME/lib/security/cacerts -type f -print0 | xargs -0 chmod o-w || true"
+
