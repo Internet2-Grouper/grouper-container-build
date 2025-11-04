@@ -24,16 +24,16 @@ ARG GROUPER_CONTAINER_VERSION=5.22.4
 ARG GROUPER_VERSION=5.22.3
 ARG TOMCAT_VERSION=9.0.111
 ARG JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto
-
-ENV GROUPER_VERSION=$GROUPER_VERSION \
-    GROUPER_CONTAINER_VERSION=$GROUPER_CONTAINER_VERSION \
-    TOMCAT_VERSION=$TOMCAT_VERSION \
-    JAVA_HOME=$JAVA_HOME
     
 # ------------------------
 # Base OS stage
 # ------------------------
 FROM --platform=$TARGETPLATFORM rockylinux/rockylinux:9.6 AS os-base
+
+ENV GROUPER_VERSION=$GROUPER_VERSION \
+    GROUPER_CONTAINER_VERSION=$GROUPER_CONTAINER_VERSION \
+    TOMCAT_VERSION=$TOMCAT_VERSION \
+    JAVA_HOME=$JAVA_HOME
 
 LABEL author="tier-packaging@internet2.edu <tier-packaging@internet2.edu>" \
       Vendor="TIER" \
