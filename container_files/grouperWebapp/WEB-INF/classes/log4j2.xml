@@ -208,6 +208,11 @@
             __FILESTART__<AppenderRef ref="file_grouper_provisioning"/>__FILEEND__
             __STDERRSTART__<AppenderRef ref="stderr"/>__STDERREND__
         </Logger>
+        <Logger name="edu.internet2.middleware.grouper.ws.j2ee.ServletFilterLogger" level="debug" additivity="false">
+            __LOGPIPESTART__<AppenderRef ref="logpipe_grouper_provisioning"/>__LOGPIPEEND__
+            __FILESTART__<AppenderRef ref="file_grouper_provisioning"/>__FILEEND__
+            __STDERRSTART__<AppenderRef ref="stderr"/>__STDERREND__
+        </Logger>
 
         <!--MORELOGGERS-->
     </Loggers>
