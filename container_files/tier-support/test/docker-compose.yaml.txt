@@ -22,4 +22,4 @@ services:
       - GROUPER_DATABASE_PASSWORD=pass
       - GROUPER_DATABASE_USERNAME=postgres
       - GROUPER_DATABASE_URL=jdbc:postgresql://IP_ADDRESS:5434/postgres
-      - GROUPER_AUTO_DDL_UPTOVERSION=v5.*.*
+      - GROUPER_AUTO_DDL_UPTOVERSION=v6.*.*

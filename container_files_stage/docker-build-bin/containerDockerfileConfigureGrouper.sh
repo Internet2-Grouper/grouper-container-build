@@ -72,7 +72,7 @@ for file in $grouperReleaseDir/grouper/misc/*example.properties; do
 done
 
 # copy WS conf subdirectories to WEB-INF/conf
-# (SOAP gone in v5) for dir in "webapp/WEB-INF/modules webapp/WEB-INF/services conf"; do
+# (SOAP gone in v6) for dir in "webapp/WEB-INF/modules webapp/WEB-INF/services conf"; do
 #for dir in "conf"; do
 #    runCmd "rsync -avzpl $grouperReleaseDir/grouper-ws/grouper-ws/$dir $webAppDir/dir/"
 #done

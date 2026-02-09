@@ -3,7 +3,7 @@
 docker run -d -p 8081:8080 --name my-grouper \
        -e GROUPER_UI_GROUPER_AUTH=true \
        -e GROUPER_SELF_SIGNED_CERT=true \
-       -e GROUPER_AUTO_DDL_UPTOVERSION='v5.*.*' \
+       -e GROUPER_AUTO_DDL_UPTOVERSION='v6.*.*' \
        -e GROUPER_UI_CONFIGURATION_EDITOR_SOURCEIPADDRESSES='0.0.0.0/0' \
        -e GROUPERSYSTEM_QUICKSTART_PASS=pass \
        -e GROUPER_UI=true \

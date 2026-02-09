@@ -84,7 +84,7 @@ runCmd "mkdir -p $containerDir $containerTomcatDir $webAppDir"
 runCmd "rsync -avzpl $grouperReleaseDir/grouper-ui/webapp/* $webAppDir"
 
 # create staging subfolders
-#    skipping in v5: $webAppDir/WEB-INF/modules $webAppDir/WEB-INF/services
+#    skipping in v6: $webAppDir/WEB-INF/modules $webAppDir/WEB-INF/services
 runCmd "mkdir -p $webAppDir/WEB-INF $webAppDir/conf $webAppDir/WEB-INF/lib $webAppDir/WEB-INF/libUiAndDaemon $webAppDir/WEB-INF/libWs $webAppDir/WEB-INF/classes/grouperText $webAppDir/WEB-INF/bin $webAppDir/docs"
 
 
@@ -106,7 +106,7 @@ for app in grouper grouperClient; do
     runCmd "curl -L --retry 3 --retry-delay 5 --fail $sonatypePrefix/edu/internet2/middleware/grouper/$app/$GROUPER_VERSION/$app-$GROUPER_VERSION.jar --output $webAppDir/WEB-INF/lib/$app-$GROUPER_VERSION.jar"
 done
 
-# Removed in v5: grouper-pspng  grouper-box grouper-duo grouper-azure-provisioner
+# Removed in v6: grouper-pspng  grouper-box grouper-duo grouper-azure-provisioner
 for app in grouper-ui; do
     runCmd "curl -L --retry 3 --retry-delay 5 --fail $sonatypePrefix/edu/internet2/middleware/grouper/$app/$GROUPER_VERSION/$app-$GROUPER_VERSION.jar --output $webAppDir/WEB-INF/libUiAndDaemon/$app-$GROUPER_VERSION.jar"
 done
@@ -119,8 +119,8 @@ done
 # [root@i2midev6 grouper-parent]# /tmp/apache-maven-3.6.3/bin/mvn versions:set -DnewVersion=5.20.6
 runCmd "$MVN -f $grouperReleaseDir/grouper-parent versions:set -DnewVersion=$GROUPER_VERSION"
 
-# replace the parent version in the authentication plugin pom from 5.0.0-SNAPSHOT to the actual version
-runCmd "sed -i \"s|5.0.0-SNAPSHOT|$GROUPER_VERSION|g\" $grouperReleaseDir/grouper-misc/grouper-ext-auth/pom.xml"
+# replace the parent version in the authentication plugin pom from 6.0.0-SNAPSHOT to the actual version
+runCmd "sed -i \"s|6.0.0-SNAPSHOT|$GROUPER_VERSION|g\" $grouperReleaseDir/grouper-misc/grouper-ext-auth/pom.xml"
 
 # /tmp/apache-maven-3.6.3/bin/mvn -Dgrouper.version=5.20.6 install
 runCmd "$MVN -f $grouperReleaseDir/grouper-misc/grouper-ext-auth -Dgrouper.version=$GROUPER_VERSION install"
