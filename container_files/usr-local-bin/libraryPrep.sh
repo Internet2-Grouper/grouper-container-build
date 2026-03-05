@@ -45,9 +45,17 @@ prep_quickstart() {
       echo "grouperContainer; INFO: (libraryPrep.sh-prep_quickstart) export GROUPER_WS_GROUPER_AUTH='true'"    
       export GROUPER_WS_GROUPER_AUTH='true'
     fi
-    if [ -z "$GROUPER_QUICKSTART" ]; then 
-      echo "grouperContainer; INFO: (libraryPrep.sh-prep_quickstart) export GROUPER_QUICKSTART=true"    
+    if [ -z "$GROUPER_QUICKSTART" ]; then
+      echo "grouperContainer; INFO: (libraryPrep.sh-prep_quickstart) export GROUPER_QUICKSTART=true"
       export GROUPER_QUICKSTART=true
+    fi
+    if [ -z "$GROUPER_MCP" ]; then
+      echo "grouperContainer; INFO: (libraryPrep.sh-prep_quickstart) export GROUPER_MCP=true"
+      export GROUPER_MCP=true
+    fi
+    if [ -z "$GROUPER_OAUTH" ]; then
+      echo "grouperContainer; INFO: (libraryPrep.sh-prep_quickstart) export GROUPER_OAUTH=true"
+      export GROUPER_OAUTH=true
     fi
 
 }
@@ -318,7 +326,15 @@ prep_finishBegin() {
       fi
     fi
     
-    if [ -z "$GROUPER_LOG_TO_HOST" ] ; then 
+    if [ -z "$GROUPER_MCP" ] ; then
+      echo "grouperContainer; INFO: (libraryPrep.sh-prep_finishBegin) export GROUPER_MCP=false"
+      export GROUPER_MCP=false
+    fi
+    if [ -z "$GROUPER_OAUTH" ] ; then
+      echo "grouperContainer; INFO: (libraryPrep.sh-prep_finishBegin) export GROUPER_OAUTH=false"
+      export GROUPER_OAUTH=false
+    fi
+    if [ -z "$GROUPER_LOG_TO_HOST" ] ; then
       echo "grouperContainer; INFO: (librarySetupFiles.sh-setupFiles_analyzeOriginalFiles) export GROUPER_LOG_TO_HOST=false"
       export GROUPER_LOG_TO_HOST=false
     fi
