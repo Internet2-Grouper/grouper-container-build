@@ -119,8 +119,8 @@ done
 # [root@i2midev6 grouper-parent]# /tmp/apache-maven-3.6.3/bin/mvn versions:set -DnewVersion=5.20.6
 runCmd "$MVN -f $grouperReleaseDir/grouper-parent versions:set -DnewVersion=$GROUPER_VERSION"
 
-# replace the parent version in the authentication plugin pom from 6.0.0-SNAPSHOT to the actual version
-runCmd "sed -i \"s|6.0.0-SNAPSHOT|$GROUPER_VERSION|g\" $grouperReleaseDir/grouper-misc/grouper-ext-auth/pom.xml"
+# replace the parent version in the authentication plugin pom from 7.0.0-SNAPSHOT to the actual version
+runCmd "sed -i \"s|7.0.0-SNAPSHOT|$GROUPER_VERSION|g\" $grouperReleaseDir/grouper-misc/grouper-ext-auth/pom.xml"
 
 # /tmp/apache-maven-3.6.3/bin/mvn -Dgrouper.version=5.20.6 install
 runCmd "$MVN -f $grouperReleaseDir/grouper-misc/grouper-ext-auth -Dgrouper.version=$GROUPER_VERSION install"
