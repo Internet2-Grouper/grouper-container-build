@@ -301,9 +301,13 @@ prep_finishBegin() {
       export GROUPER_TOMCAT_SHUTDOWN_PORT=8005
     fi
     
-    if [ -z "$GROUPER_TOMCAT_LOG_ACCESS_DIRECTORY" ]; then 
-      echo "grouperContainer; INFO: (libraryPrep.sh-prep_finishBegin) export GROUPER_TOMCAT_LOG_ACCESS_DIRECTORY=/opt/grouper/logs"
-      export GROUPER_TOMCAT_LOG_ACCESS_DIRECTORY=/opt/grouper/logs
+    if [ -z "$GROUPER_TOMCAT_LOG_ACCESS_DIRECTORY" ]; then
+      if [ "$GROUPER_LOG_TO_HOST" = "true" ]; then
+        echo "grouperContainer; INFO: (libraryPrep.sh-prep_finishBegin) export GROUPER_TOMCAT_LOG_ACCESS_DIRECTORY=/opt/grouper/logs"
+        export GROUPER_TOMCAT_LOG_ACCESS_DIRECTORY=/opt/grouper/logs
+      else
+        echo "grouperContainer; INFO: (libraryPrep.sh-prep_finishBegin) GROUPER_TOMCAT_LOG_ACCESS_DIRECTORY is blank and GROUPER_LOG_TO_HOST is not true, leaving blank for stdout"
+      fi
     fi
     
     #Replace web.xml session timeout with env variable
