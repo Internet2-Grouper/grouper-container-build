@@ -313,11 +313,6 @@ setupFilesTomcat_accessLogs() {
   if [ "$GROUPER_TOMCAT_LOG_ACCESS" = "true" ]; then
     if [ $(grep -c '<!--GROUPER_LOGGING_VALVE-->' /opt/tomcat/conf/server.xml) -ge 1 ]; then
 
-      if [ -z "$GROUPER_TOMCAT_LOG_ACCESS_PATTERN" ]; then
-        echo "grouperContainer; INFO: (librarySetupFilesTomcat.sh-setupFilesTomcat_accessLogs) export GROUPER_TOMCAT_LOG_ACCESS_PATTERN=catalina.out;%h %l %{grouperRemoteUser}r %t \&quot;%r\&quot; %s %b"
-        export GROUPER_TOMCAT_LOG_ACCESS_PATTERN="catalina.out;%h %l %{grouperRemoteUser}r %t \&quot;%r\&quot; %s %b"
-      fi
-
       if [ -n "$GROUPER_TOMCAT_LOG_ACCESS_DIRECTORY" ]; then
         # Log to files with daily rotation
         sed -i "s|<!--GROUPER_LOGGING_VALVE-->|<Valve className=\"org.apache.catalina.valves.AccessLogValve\" requestAttributesEnabled=\"$GROUPER_TOMCAT_REMOTE_IP_VALVE\" directory=\"$GROUPER_TOMCAT_LOG_ACCESS_DIRECTORY\" prefix=\"tomcat_access_log\" suffix=\".txt\" rotatable=\"true\" fileDateFormat=\".yyyy-MM-dd\" pattern=\"$GROUPER_TOMCAT_LOG_ACCESS_PATTERN\" />|g" /opt/tomcat/conf/server.xml
@@ -340,6 +335,8 @@ setupFilesTomcat_accessLogs() {
     else
       echo "grouperContainer; INFO: (librarySetupFilesTomcat.sh-setupFilesTomcat_accessLogs) /opt/tomcat/conf/server.xml does not contain <!--GROUPER_LOGGING_VALVE--> so will not have access logs applied"
     fi
+  else
+    echo "grouperContainer; INFO: (librarySetupFilesTomcat.sh-setupFilesTomcat_accessLogs) GROUPER_TOMCAT_LOG_ACCESS is not true, so will not have access logs applied"
   fi
 
 }

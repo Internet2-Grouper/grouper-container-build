@@ -389,9 +389,19 @@ prep_finishEnd() {
       echo "grouperContainer; INFO: (libraryPrep.sh-prep_finishEnd) export GROUPER_TOMCAT_LOG_ACCESS=false"
       export GROUPER_TOMCAT_LOG_ACCESS=false
     fi
-    if [ -z "$GROUPER_TOMCAT_REMOTE_IP_VALVE" ]; then 
+    if [ -z "$GROUPER_TOMCAT_REMOTE_IP_VALVE" ]; then
       echo "grouperContainer; INFO: (libraryPrep.sh-prep_finishEnd) export GROUPER_TOMCAT_REMOTE_IP_VALVE=false"
       export GROUPER_TOMCAT_REMOTE_IP_VALVE=false
+    fi
+    if [ "$GROUPER_TOMCAT_LOG_ACCESS" = "true" ]; then
+      if [ -z "$GROUPER_TOMCAT_LOG_ACCESS_PATTERN" ]; then
+        echo "grouperContainer; INFO: (libraryPrep.sh-prep_finishEnd) export GROUPER_TOMCAT_LOG_ACCESS_PATTERN=$GROUPER_LOG_PREFIX;catalina.out;%h %l %{grouperRemoteUser}r %t \&quot;%r\&quot; %s %b"
+        export GROUPER_TOMCAT_LOG_ACCESS_PATTERN="$GROUPER_LOG_PREFIX;catalina.out;%h %l %{grouperRemoteUser}r %t \&quot;%r\&quot; %s %b"
+      else
+        echo "grouperContainer; INFO: (libraryPrep.sh-prep_finishEnd) GROUPER_TOMCAT_LOG_ACCESS_PATTERN is already set, leaving as: $GROUPER_TOMCAT_LOG_ACCESS_PATTERN"
+      fi
+    else
+      echo "grouperContainer; INFO: (libraryPrep.sh-prep_finishEnd) GROUPER_TOMCAT_LOG_ACCESS is not true, not setting GROUPER_TOMCAT_LOG_ACCESS_PATTERN"
     fi
     if [ -z "$GROUPER_REDIRECT_FROM_SLASH_TO_GROUPER" ]; then 
       if [ "$GROUPER_UI" == 'true' ]; then
