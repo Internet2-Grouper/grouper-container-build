@@ -315,9 +315,9 @@ setupFilesTomcat_accessLogs() {
 
       if [ -n "$GROUPER_TOMCAT_LOG_ACCESS_DIRECTORY" ]; then
         # Log to files with daily rotation
-        sed -i "s|<!--GROUPER_LOGGING_VALVE-->|<Valve className=\"org.apache.catalina.valves.AccessLogValve\" requestAttributesEnabled=\"$GROUPER_TOMCAT_REMOTE_IP_VALVE\" directory=\"$GROUPER_TOMCAT_LOG_ACCESS_DIRECTORY\" prefix=\"tomcat_access_log\" suffix=\".txt\" rotatable=\"true\" fileDateFormat=\".yyyy-MM-dd\" pattern=\"%h %l %u %t \&quot;%r\&quot; %s %b\" />|g" /opt/tomcat/conf/server.xml
+        sed -i "s|<!--GROUPER_LOGGING_VALVE-->|<Valve className=\"org.apache.catalina.valves.AccessLogValve\" requestAttributesEnabled=\"$GROUPER_TOMCAT_REMOTE_IP_VALVE\" directory=\"$GROUPER_TOMCAT_LOG_ACCESS_DIRECTORY\" prefix=\"tomcat_access_log\" suffix=\".txt\" rotatable=\"true\" fileDateFormat=\".yyyy-MM-dd\" pattern=\"$GROUPER_TOMCAT_LOG_ACCESS_PATTERN\" />|g" /opt/tomcat/conf/server.xml
         returnCode=$?
-        echo "grouperContainer; INFO: (librarySetupFilesTomcat.sh-setupFilesTomcat_accessLogs) sed -i \"s|<!--GROUPER_LOGGING_VALVE-->|<Valve className=\\\"org.apache.catalina.valves.AccessLogValve\\\" directory=\\\"$GROUPER_TOMCAT_LOG_ACCESS_DIRECTORY\\\" prefix=\\\"tomcat_access_log\\\" suffix=\\\".txt\\\" rotatable=\\\"true\\\" fileDateFormat=\\\".yyyy-MM-dd\\\" pattern=\\\"%h %l %u %t &quot;%r&quot; %s %b\\\" />|g\" /opt/tomcat/conf/server.xml, result: $returnCode"
+        echo "grouperContainer; INFO: (librarySetupFilesTomcat.sh-setupFilesTomcat_accessLogs) sed -i \"s|<!--GROUPER_LOGGING_VALVE-->|<Valve className=\\\"org.apache.catalina.valves.AccessLogValve\\\" directory=\\\"$GROUPER_TOMCAT_LOG_ACCESS_DIRECTORY\\\" prefix=\\\"tomcat_access_log\\\" suffix=\\\".txt\\\" rotatable=\\\"true\\\" fileDateFormat=\\\".yyyy-MM-dd\\\" pattern=\\\"$GROUPER_TOMCAT_LOG_ACCESS_PATTERN\\\" />|g\" /opt/tomcat/conf/server.xml, result: $returnCode"
         if [ $returnCode != 0 ]; then exit $returnCode; fi
       else
         # Log to stdout via /dev/stdout
@@ -326,15 +326,17 @@ setupFilesTomcat_accessLogs() {
         echo "grouperContainer; INFO: (librarySetupFilesTomcat.sh-setupFilesTomcat_accessLogs) chmod 666 /dev/stdout, result: $returnCode"
         if [ $returnCode != 0 ]; then exit $returnCode; fi
 
-        sed -i "s|<!--GROUPER_LOGGING_VALVE-->|<Valve className=\"org.apache.catalina.valves.AccessLogValve\" requestAttributesEnabled=\"$GROUPER_TOMCAT_REMOTE_IP_VALVE\" directory=\"/dev\" prefix=\"stdout\" rotatable=\"false\" pattern=\"%h %l %u %t \&quot;%r\&quot; %s %b\" />|g" /opt/tomcat/conf/server.xml
+        sed -i "s|<!--GROUPER_LOGGING_VALVE-->|<Valve className=\"org.apache.catalina.valves.AccessLogValve\" requestAttributesEnabled=\"$GROUPER_TOMCAT_REMOTE_IP_VALVE\" directory=\"/dev\" prefix=\"stdout\" rotatable=\"false\" pattern=\"$GROUPER_TOMCAT_LOG_ACCESS_PATTERN\" />|g" /opt/tomcat/conf/server.xml
         returnCode=$?
-        echo "grouperContainer; INFO: (librarySetupFilesTomcat.sh-setupFilesTomcat_accessLogs) sed -i \"s|<!--GROUPER_LOGGING_VALVE-->|<Valve className=\\\"org.apache.catalina.valves.AccessLogValve\\\" directory=\\\"/dev\\\" prefix=\\\"stdout\\\" rotatable=\\\"false\\\" pattern=\\\"%h %l %u %t &quot;%r&quot; %s %b\\\" />|g\" /opt/tomcat/conf/server.xml, result: $returnCode"
+        echo "grouperContainer; INFO: (librarySetupFilesTomcat.sh-setupFilesTomcat_accessLogs) sed -i \"s|<!--GROUPER_LOGGING_VALVE-->|<Valve className=\\\"org.apache.catalina.valves.AccessLogValve\\\" directory=\\\"/dev\\\" prefix=\\\"stdout\\\" rotatable=\\\"false\\\" pattern=\\\"$GROUPER_TOMCAT_LOG_ACCESS_PATTERN\\\" />|g\" /opt/tomcat/conf/server.xml, result: $returnCode"
         if [ $returnCode != 0 ]; then exit $returnCode; fi
       fi
 
     else
       echo "grouperContainer; INFO: (librarySetupFilesTomcat.sh-setupFilesTomcat_accessLogs) /opt/tomcat/conf/server.xml does not contain <!--GROUPER_LOGGING_VALVE--> so will not have access logs applied"
     fi
+  else
+    echo "grouperContainer; INFO: (librarySetupFilesTomcat.sh-setupFilesTomcat_accessLogs) GROUPER_TOMCAT_LOG_ACCESS is not true, so will not have access logs applied"
   fi
 
 }
