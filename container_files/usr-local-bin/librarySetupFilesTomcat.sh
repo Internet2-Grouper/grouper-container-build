@@ -313,11 +313,16 @@ setupFilesTomcat_accessLogs() {
   if [ "$GROUPER_TOMCAT_LOG_ACCESS" = "true" ]; then
     if [ $(grep -c '<!--GROUPER_LOGGING_VALVE-->' /opt/tomcat/conf/server.xml) -ge 1 ]; then
 
+      if [ -z "$GROUPER_TOMCAT_LOG_ACCESS_PATTERN" ]; then
+        echo "grouperContainer; INFO: (librarySetupFilesTomcat.sh-setupFilesTomcat_accessLogs) export GROUPER_TOMCAT_LOG_ACCESS_PATTERN=catalina.out;%h %l %{grouperRemoteUser}r %t \&quot;%r\&quot; %s %b"
+        export GROUPER_TOMCAT_LOG_ACCESS_PATTERN="catalina.out;%h %l %{grouperRemoteUser}r %t \&quot;%r\&quot; %s %b"
+      fi
+
       if [ -n "$GROUPER_TOMCAT_LOG_ACCESS_DIRECTORY" ]; then
         # Log to files with daily rotation
-        sed -i "s|<!--GROUPER_LOGGING_VALVE-->|<Valve className=\"org.apache.catalina.valves.AccessLogValve\" requestAttributesEnabled=\"$GROUPER_TOMCAT_REMOTE_IP_VALVE\" directory=\"$GROUPER_TOMCAT_LOG_ACCESS_DIRECTORY\" prefix=\"tomcat_access_log\" suffix=\".txt\" rotatable=\"true\" fileDateFormat=\".yyyy-MM-dd\" pattern=\"%h %l %u %t \&quot;%r\&quot; %s %b\" />|g" /opt/tomcat/conf/server.xml
+        sed -i "s|<!--GROUPER_LOGGING_VALVE-->|<Valve className=\"org.apache.catalina.valves.AccessLogValve\" requestAttributesEnabled=\"$GROUPER_TOMCAT_REMOTE_IP_VALVE\" directory=\"$GROUPER_TOMCAT_LOG_ACCESS_DIRECTORY\" prefix=\"tomcat_access_log\" suffix=\".txt\" rotatable=\"true\" fileDateFormat=\".yyyy-MM-dd\" pattern=\"$GROUPER_TOMCAT_LOG_ACCESS_PATTERN\" />|g" /opt/tomcat/conf/server.xml
         returnCode=$?
-        echo "grouperContainer; INFO: (librarySetupFilesTomcat.sh-setupFilesTomcat_accessLogs) sed -i \"s|<!--GROUPER_LOGGING_VALVE-->|<Valve className=\\\"org.apache.catalina.valves.AccessLogValve\\\" directory=\\\"$GROUPER_TOMCAT_LOG_ACCESS_DIRECTORY\\\" prefix=\\\"tomcat_access_log\\\" suffix=\\\".txt\\\" rotatable=\\\"true\\\" fileDateFormat=\\\".yyyy-MM-dd\\\" pattern=\\\"%h %l %u %t &quot;%r&quot; %s %b\\\" />|g\" /opt/tomcat/conf/server.xml, result: $returnCode"
+        echo "grouperContainer; INFO: (librarySetupFilesTomcat.sh-setupFilesTomcat_accessLogs) sed -i \"s|<!--GROUPER_LOGGING_VALVE-->|<Valve className=\\\"org.apache.catalina.valves.AccessLogValve\\\" directory=\\\"$GROUPER_TOMCAT_LOG_ACCESS_DIRECTORY\\\" prefix=\\\"tomcat_access_log\\\" suffix=\\\".txt\\\" rotatable=\\\"true\\\" fileDateFormat=\\\".yyyy-MM-dd\\\" pattern=\\\"$GROUPER_TOMCAT_LOG_ACCESS_PATTERN\\\" />|g\" /opt/tomcat/conf/server.xml, result: $returnCode"
         if [ $returnCode != 0 ]; then exit $returnCode; fi
       else
         # Log to stdout via /dev/stdout
@@ -326,9 +331,9 @@ setupFilesTomcat_accessLogs() {
         echo "grouperContainer; INFO: (librarySetupFilesTomcat.sh-setupFilesTomcat_accessLogs) chmod 666 /dev/stdout, result: $returnCode"
         if [ $returnCode != 0 ]; then exit $returnCode; fi
 
-        sed -i "s|<!--GROUPER_LOGGING_VALVE-->|<Valve className=\"org.apache.catalina.valves.AccessLogValve\" requestAttributesEnabled=\"$GROUPER_TOMCAT_REMOTE_IP_VALVE\" directory=\"/dev\" prefix=\"stdout\" rotatable=\"false\" pattern=\"%h %l %u %t \&quot;%r\&quot; %s %b\" />|g" /opt/tomcat/conf/server.xml
+        sed -i "s|<!--GROUPER_LOGGING_VALVE-->|<Valve className=\"org.apache.catalina.valves.AccessLogValve\" requestAttributesEnabled=\"$GROUPER_TOMCAT_REMOTE_IP_VALVE\" directory=\"/dev\" prefix=\"stdout\" rotatable=\"false\" pattern=\"$GROUPER_TOMCAT_LOG_ACCESS_PATTERN\" />|g" /opt/tomcat/conf/server.xml
         returnCode=$?
-        echo "grouperContainer; INFO: (librarySetupFilesTomcat.sh-setupFilesTomcat_accessLogs) sed -i \"s|<!--GROUPER_LOGGING_VALVE-->|<Valve className=\\\"org.apache.catalina.valves.AccessLogValve\\\" directory=\\\"/dev\\\" prefix=\\\"stdout\\\" rotatable=\\\"false\\\" pattern=\\\"%h %l %u %t &quot;%r&quot; %s %b\\\" />|g\" /opt/tomcat/conf/server.xml, result: $returnCode"
+        echo "grouperContainer; INFO: (librarySetupFilesTomcat.sh-setupFilesTomcat_accessLogs) sed -i \"s|<!--GROUPER_LOGGING_VALVE-->|<Valve className=\\\"org.apache.catalina.valves.AccessLogValve\\\" directory=\\\"/dev\\\" prefix=\\\"stdout\\\" rotatable=\\\"false\\\" pattern=\\\"$GROUPER_TOMCAT_LOG_ACCESS_PATTERN\\\" />|g\" /opt/tomcat/conf/server.xml, result: $returnCode"
         if [ $returnCode != 0 ]; then exit $returnCode; fi
       fi
 
