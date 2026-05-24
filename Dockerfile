@@ -22,7 +22,7 @@
 # ------------------------
 ARG GROUPER_CONTAINER_VERSION=6.2.0
 ARG GROUPER_VERSION=6.2.0
-ARG TOMCAT_VERSION=9.0.115
+ARG TOMCAT_VERSION=9.0.118
 ARG JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto
     
 # ------------------------
