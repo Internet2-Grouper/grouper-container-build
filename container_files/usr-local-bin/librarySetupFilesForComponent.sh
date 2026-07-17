@@ -56,18 +56,22 @@ setupFilesForComponent_quickstart() {
       then
         if [ "$GROUPER_UI_GROUPER_AUTH" = 'true' ]
           then
-            echo '' >> /opt/grouper/grouperWebapp/WEB-INF/classes/grouper.hibernate.base.properties
+            # ensure a trailing newline on the SAME file we append to (grouper.hibernate.properties),
+            # otherwise the override concatenates onto the last existing property (GRP-6442)
+            echo '' >> /opt/grouper/grouperWebapp/WEB-INF/classes/grouper.hibernate.properties
             echo 'grouperPasswordConfigOverride_UI_GrouperSystem_pass.elConfig = ${elUtils.processEnvVarOrFile('"'"'GROUPERSYSTEM_QUICKSTART_PASS'"'"')}' >> /opt/grouper/grouperWebapp/WEB-INF/classes/grouper.hibernate.properties
             returnCode=$?
-            echo "grouperContainer; INFO: (librarySetupFilesForComponent.sh-setupFilesForComponent_quickstart) edit grouper.hibernate.base.properties with UI GrouperSystem password for quick start, result: $returnCode"
+            echo "grouperContainer; INFO: (librarySetupFilesForComponent.sh-setupFilesForComponent_quickstart) edit grouper.hibernate.properties with UI GrouperSystem password for quick start, result: $returnCode"
             if [ $returnCode != 0 ]; then exit $returnCode; fi
         fi
         if [ "$GROUPER_WS_GROUPER_AUTH" = 'true' ]
           then         
-            echo '' >> /opt/grouper/grouperWebapp/WEB-INF/classes/grouper.hibernate.base.properties
+            # ensure a trailing newline on the SAME file we append to (grouper.hibernate.properties),
+            # otherwise the override concatenates onto the last existing property (GRP-6442)
+            echo '' >> /opt/grouper/grouperWebapp/WEB-INF/classes/grouper.hibernate.properties
             echo 'grouperPasswordConfigOverride_WS_GrouperSystem_pass.elConfig = ${elUtils.processEnvVarOrFile('"'"'GROUPERSYSTEM_QUICKSTART_PASS'"'"')}' >> /opt/grouper/grouperWebapp/WEB-INF/classes/grouper.hibernate.properties
             returnCode=$?
-            echo "grouperContainer; INFO: (librarySetupFilesForComponent.sh-setupFilesForComponent_quickstart) edit grouper.hibernate.base.properties with WS GrouperSystem password for quick start, result: $returnCode"
+            echo "grouperContainer; INFO: (librarySetupFilesForComponent.sh-setupFilesForComponent_quickstart) edit grouper.hibernate.properties with WS GrouperSystem password for quick start, result: $returnCode"
             if [ $returnCode != 0 ]; then exit $returnCode; fi
         fi
     fi
