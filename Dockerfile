@@ -20,9 +20,9 @@
 # ------------------------
 # Build-time arguments
 # ------------------------
-ARG GROUPER_CONTAINER_VERSION=7.3.1
-ARG GROUPER_VERSION=7.3.1
-ARG TOMCAT_VERSION=9.0.118
+ARG GROUPER_CONTAINER_VERSION=7.3.2
+ARG GROUPER_VERSION=7.3.2
+ARG TOMCAT_VERSION=9.0.120
 ARG JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto
     
 # ------------------------

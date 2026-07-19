@@ -131,3 +131,22 @@ runCmd "mkdir -p $containerDir/grouper/plugins"
 # COPY grouper-authentication-plugin-1.0.0.jar /opt/grouper/plugins/grouper-authentication-plugin.jar
 runCmd "cp -p $grouperReleaseDir/grouper-misc/grouper-ext-auth/target/grouper-authentication-plugin.jar $containerDir/grouper/plugins/grouper-authentication-plugin.jar"
 
+# Copy the public Grouper wiki documentation (markdown, ~9MB) into the image so it is
+# present on disk in the running container for reference / doc search.  The docs are
+# already checked out with the grouper source (they live in the grouper git tree under
+# grouper-misc/grouper-docs/wikiMirror/spaces/Grouper), so this is just a local copy --
+# nothing extra is downloaded.  $containerDir/grouper maps to /opt/grouper in the final
+# image, so the docs land at /opt/grouper/docs/wiki/Grouper.  Only the public "Grouper"
+# space is included (internal-development spaces are intentionally left out).
+wikiDocsSource=$grouperReleaseDir/grouper-misc/grouper-docs/wikiMirror/spaces/Grouper
+wikiDocsTarget=$containerDir/grouper/docs/wiki/Grouper
+if [ ! -d "$wikiDocsSource" ]; then
+    # the wiki docs are expected in the grouper source tree; fail the build if missing
+    printLog "ERROR: wiki docs source $wikiDocsSource not found"
+    exit 1
+fi
+runCmd "mkdir -p $wikiDocsTarget"
+runCmd "rsync -rlp $wikiDocsSource/ $wikiDocsTarget/"
+# make sure the copy actually produced files, otherwise fail the build
+runCmd "test \"\$(find $wikiDocsTarget -type f | head -1)\" != ''"
+
