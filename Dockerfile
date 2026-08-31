@@ -20,15 +20,22 @@
 # ------------------------
 # Build-time arguments
 # ------------------------
-ARG GROUPER_CONTAINER_VERSION=7.4.0
-ARG GROUPER_VERSION=7.4.0
-ARG TOMCAT_VERSION=9.0.120
+ARG GROUPER_CONTAINER_VERSION=7.5.0
+ARG GROUPER_VERSION=7.5.0
+ARG TOMCAT_VERSION=9.0.121
 ARG JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto
+# Rocky Linux major stream for the base image.  Deliberately a floating major
+# tag (9 -> newest 9.x) rather than a pinned minor: the build runs an unpinned
+# "dnf update -y" anyway, so pinning the minor buys no reproducibility while it
+# does guarantee the base drifts years behind, which slows the build and bloats
+# the image with superseded packages.  Override at build time if a specific
+# minor is needed, e.g. --build-arg ROCKY_VERSION=9.8
+ARG ROCKY_VERSION=9
     
 # ------------------------
 # Base OS stage
 # ------------------------
-FROM --platform=$TARGETPLATFORM rockylinux/rockylinux:9.6 AS os-base
+FROM --platform=$TARGETPLATFORM rockylinux/rockylinux:${ROCKY_VERSION} AS os-base
 
 ENV GROUPER_VERSION=$GROUPER_VERSION \
     GROUPER_CONTAINER_VERSION=$GROUPER_CONTAINER_VERSION \
