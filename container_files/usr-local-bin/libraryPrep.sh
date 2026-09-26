@@ -29,8 +29,8 @@ prep_quickstart() {
       export GROUPER_START_DELAY_SECONDS='10'
     fi
     if [ -z "$GROUPER_AUTO_DDL_UPTOVERSION" ]; then
-      echo "grouperContainer; INFO: (libraryPrep.sh-prep_quickstart) export GROUPER_AUTO_DDL_UPTOVERSION='v6.*.*'"    
-      export GROUPER_AUTO_DDL_UPTOVERSION='v6.*.*'
+      echo "grouperContainer; INFO: (libraryPrep.sh-prep_quickstart) export GROUPER_AUTO_DDL_UPTOVERSION='v7.*.*'"    
+      export GROUPER_AUTO_DDL_UPTOVERSION='v7.*.*'
     fi
     if [ -z "$GROUPER_UI_CONFIGURATION_EDITOR_SOURCEIPADDRESSES" ]; then 
       echo "grouperContainer; INFO: (libraryPrep.sh-prep_quickstart) export GROUPER_UI_CONFIGURATION_EDITOR_SOURCEIPADDRESSES='0.0.0.0/0'"    
