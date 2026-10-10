@@ -20,8 +20,8 @@
 # ------------------------
 # Build-time arguments
 # ------------------------
-ARG GROUPER_CONTAINER_VERSION=6.4.1
-ARG GROUPER_VERSION=6.4.1
+ARG GROUPER_CONTAINER_VERSION=6.5.0
+ARG GROUPER_VERSION=6.5.0
 ARG TOMCAT_VERSION=9.0.122
 ARG JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto
 # Rocky Linux major stream for the base image.  Deliberately a floating major
