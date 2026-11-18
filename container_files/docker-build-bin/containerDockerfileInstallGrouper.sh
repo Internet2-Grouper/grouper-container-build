@@ -3,7 +3,7 @@
 # These need to be set correctly
 # ARG JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto
 # ARG GROUPER_VERSION=2.x.x
-# ARG TOMCAT_VERSION=9.0.108
+# ARG TOMCAT_VERSION=9.0.124
 
 
 printLog() {
