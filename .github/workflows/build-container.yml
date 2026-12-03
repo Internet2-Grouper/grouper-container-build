@@ -1,0 +1,133 @@
+# Build the Grouper container image for one release branch and push it to Docker Hub.
+#
+# This replaces the Jenkinsfile.  The repo keeps one branch per release (7.10.1, 6.6.1,
+# 4.27.1, ...), each with its own Dockerfile and its own copy of this workflow.  To build:
+#
+#   Actions -> "Build Grouper container" -> Run workflow -> pick the release branch
+#
+# GitHub runs the copy of this file that is on the branch you pick, against that branch's
+# Dockerfile.  The image tag is the branch name: branch 7.10.1 -> <maintainer>/<imagename>:7.10.1
+# (maintainer and imagename come from common.bash, e.g. i2incommon/grouper).
+#
+# Unlike Jenkins, a push does NOT start a build; it only runs when someone clicks Run workflow.
+#
+# The copy on main only exists so the Run workflow button shows up (GitHub requires the file
+# on the default branch).  main is old (2.4.0) code, so building main is refused here.
+#
+# Repo secrets (Settings -> Secrets and variables -> Actions):
+#   DOCKERHUB_USER      Docker Hub account that can push the image (Jenkins used tieradmin)
+#   DOCKERHUB_TOKEN     Docker Hub access token for that account
+#                       (Jenkins credential "tieradmin-dockerhub-pw")
+#   SLACK_WEBHOOK_URL   optional; Slack incoming webhook to announce the push, like Jenkins did
+
+name: Build Grouper container
+
+on:
+  workflow_dispatch:
+    inputs:
+      overwrite:
+        description: "Replace the image if this tag is already on Docker Hub"
+        required: false
+        type: boolean
+        default: false
+
+# Never build the same branch twice at once
+concurrency:
+  group: container-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # arm64 is built under QEMU emulation, which is slow
+    timeout-minutes: 240
+    steps:
+      # The branch name is the image tag.  main/master are not release branches.
+      - name: Check branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ "$BRANCH" = "main" ] || [ "$BRANCH" = "master" ]; then
+            echo "::error::pick a release branch (e.g. 7.10.1) in the Run workflow dropdown, not $BRANCH"
+            exit 1
+          fi
+          echo "Building branch $BRANCH"
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Same lookup as the Jenkinsfile maintain() / imagename() functions
+      - name: Read image name from common.bash
+        id: image
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          maintainer=$(sed -n 's/^maintainer="\(.*\)"/\1/p' common.bash | tail -1)
+          imagename=$(sed -n 's/^imagename="\(.*\)"/\1/p' common.bash | tail -1)
+          if [ -z "$maintainer" ] || [ -z "$imagename" ]; then
+            echo "::error::common.bash must define maintainer=\"...\" and imagename=\"...\""
+            exit 1
+          fi
+          echo "image=$maintainer/$imagename:$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "Image: $maintainer/$imagename:$BRANCH"
+
+      - name: Set up QEMU (for arm64)
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USER }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # Docker tags can be overwritten silently; make that a deliberate choice
+      - name: Check the tag is not already published
+        if: ${{ !inputs.overwrite }}
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          if docker buildx imagetools inspect "$IMAGE" > /dev/null 2>&1; then
+            echo "::error::$IMAGE is already on Docker Hub; re-run with overwrite checked to replace it"
+            exit 1
+          fi
+          echo "$IMAGE is not on Docker Hub yet"
+
+      # Jenkins built amd64 and arm64 with --no-cache, then pushed both as one multi-arch tag
+      - name: Build and push (linux/amd64, linux/arm64)
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          no-cache: true
+          build-args: |
+            GROUPER_CONTAINER_VERSION=${{ github.ref_name }}
+          tags: ${{ steps.image.outputs.image }}
+
+      - name: Summary
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          echo "### Pushed $IMAGE" >> "$GITHUB_STEP_SUMMARY"
+          echo "digest: $DIGEST" >> "$GITHUB_STEP_SUMMARY"
+
+      # Jenkins posted to Slack after a push; skipped when SLACK_WEBHOOK_URL is not set
+      - name: Notify Slack
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          if [ -z "$SLACK_WEBHOOK_URL" ]; then
+            echo "SLACK_WEBHOOK_URL not set, skipping"
+            exit 0
+          fi
+          curl -sS --fail -X POST -H 'Content-type: application/json' \
+            --data "{\"text\": \"$IMAGE pushed to DockerHub\"}" "$SLACK_WEBHOOK_URL"
