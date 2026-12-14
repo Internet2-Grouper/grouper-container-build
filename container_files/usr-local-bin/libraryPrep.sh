@@ -57,6 +57,21 @@ prep_quickstart() {
       echo "grouperContainer; INFO: (libraryPrep.sh-prep_quickstart) export GROUPER_OAUTH=true"
       export GROUPER_OAUTH=true
     fi
+    # morphString key 2 (m2 format) for a quickstart which does not set one: generated the first time and kept in
+    # the container, so encrypted values still decrypt after a restart.  Same shape as: openssl rand -base64 32
+    if [ -z "$GROUPER_MORPHSTRING_ENCRYPT_KEY_2" ] && [ -z "$GROUPER_MORPHSTRING_ENCRYPT_KEY_2_FILE" ]; then
+      if [ ! -s /opt/grouper/morphStringQuickstartKey2.txt ] || [ ! -s /opt/grouper/morphStringQuickstartKey2Start.txt ]; then
+        (umask 077 && head -c 32 /dev/urandom | base64 | tr -d '\n' > /opt/grouper/morphStringQuickstartKey2.txt)
+        (umask 077 && date -u +%Y-%m-%dT%H:%M:%SZ | tr -d '\n' > /opt/grouper/morphStringQuickstartKey2Start.txt)
+        echo "grouperContainer; INFO: (libraryPrep.sh-prep_quickstart) generated morphString key 2 in /opt/grouper/morphStringQuickstartKey2.txt"
+      fi
+      echo "grouperContainer; INFO: (libraryPrep.sh-prep_quickstart) export GROUPER_MORPHSTRING_ENCRYPT_KEY_2 (from /opt/grouper/morphStringQuickstartKey2.txt)"
+      export GROUPER_MORPHSTRING_ENCRYPT_KEY_2="$(cat /opt/grouper/morphStringQuickstartKey2.txt)"
+      if [ -z "$GROUPER_MORPHSTRING_ENCRYPT_KEY_2_ENCRYPT_START_TIMESTAMP" ]; then
+        export GROUPER_MORPHSTRING_ENCRYPT_KEY_2_ENCRYPT_START_TIMESTAMP="$(cat /opt/grouper/morphStringQuickstartKey2Start.txt)"
+        echo "grouperContainer; INFO: (libraryPrep.sh-prep_quickstart) export GROUPER_MORPHSTRING_ENCRYPT_KEY_2_ENCRYPT_START_TIMESTAMP=$GROUPER_MORPHSTRING_ENCRYPT_KEY_2_ENCRYPT_START_TIMESTAMP"
+      fi
+    fi
 
 }
 
