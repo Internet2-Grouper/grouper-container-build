@@ -100,6 +100,51 @@ setupFilesForComponent_playwrightInstallOsLibsHelper() {
   if [ $returnCode != 0 ]; then exit $returnCode; fi
 }
 
+setupFilesForComponent_playwrightInstallBrowsers() {
+  # blank or false is off, true is chromium, anything else is the list of browsers
+  if [ ! -z "$GROUPER_PLAYWRIGHT_INSTALL_BROWSERS" ] && [ "$GROUPER_PLAYWRIGHT_INSTALL_BROWSERS" != "false" ]
+     then
+     setupFilesForComponent_playwrightInstallBrowsersHelper
+  fi
+
+}
+
+# install Playwright browsers (GROUPER_PLAYWRIGHT_INSTALL_BROWSERS, comma or space separated, true or blank is chromium) to the
+# fixed path /opt/ms-playwright so they are not downloaded at runtime.  The container points Playwright there with
+# PLAYWRIGHT_BROWSERS_PATH and PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 (see libraryPrep.sh and setupFiles_storeEnvVars).
+# To install at build time, call this in a derived image Dockerfile with ENV GROUPER_PLAYWRIGHT_INSTALL_BROWSERS
+setupFilesForComponent_playwrightInstallBrowsersHelper() {
+
+  playwrightBrowsers="${GROUPER_PLAYWRIGHT_INSTALL_BROWSERS:-chromium}"
+  # true is the boolean style of turning this on, so install the default browser
+  if [ "$playwrightBrowsers" = "true" ]; then
+    playwrightBrowsers=chromium
+  fi
+  playwrightBrowsers="${playwrightBrowsers//,/ }"
+  playwrightBrowsersPath=/opt/ms-playwright
+
+  mkdir -p "$playwrightBrowsersPath" 2> /dev/null
+  if [ ! -w "$playwrightBrowsersPath" ]; then
+    if [ -n "$(ls -A "$playwrightBrowsersPath" 2> /dev/null)" ]; then
+      echo "grouperContainer; INFO: (librarySetupFilesForComponent.sh-setupFilesForComponent_playwrightInstallBrowsersHelper) $playwrightBrowsersPath is not writable but has files, so not installing browsers (installed in derived image)"
+      return
+    fi
+    echo "grouperContainer; ERROR: (librarySetupFilesForComponent.sh-setupFilesForComponent_playwrightInstallBrowsersHelper) $playwrightBrowsersPath is not writable and is empty, run as root or install the browsers in a derived image"
+    exit 1
+  fi
+
+  env -u PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD PLAYWRIGHT_BROWSERS_PATH="$playwrightBrowsersPath" npm_config_loglevel=silent NODE_NO_WARNINGS=1 PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=1 \
+    "${GROUPER_JAVA_HOME:-/usr/lib/jvm/java-17-amazon-corretto}/bin/java" -cp "/opt/grouper/grouperWebapp/WEB-INF/lib/*" com.microsoft.playwright.CLI install $playwrightBrowsers
+  returnCode=$?
+  echo "grouperContainer; INFO: (librarySetupFilesForComponent.sh-setupFilesForComponent_playwrightInstallBrowsersHelper) PLAYWRIGHT_BROWSERS_PATH=$playwrightBrowsersPath java -cp \"/opt/grouper/grouperWebapp/WEB-INF/lib/*\" com.microsoft.playwright.CLI install $playwrightBrowsers , result: $returnCode"
+  if [ $returnCode != 0 ]; then exit $returnCode; fi
+
+  chmod -R a+rX "$playwrightBrowsersPath"
+  returnCode=$?
+  echo "grouperContainer; INFO: (librarySetupFilesForComponent.sh-setupFilesForComponent_playwrightInstallBrowsersHelper) chmod -R a+rX $playwrightBrowsersPath , result: $returnCode"
+  if [ $returnCode != 0 ]; then exit $returnCode; fi
+}
+
 setupFilesForComponent() {
   
   setupFilesForComponent_ws
@@ -109,6 +154,8 @@ setupFilesForComponent() {
   setupFilesForComponent_quickstart
 
   setupFilesForComponent_playwrightInstallOsLibs
+
+  setupFilesForComponent_playwrightInstallBrowsers
 
 }
 
@@ -121,6 +168,8 @@ setupFilesForComponent_unsetAll() {
   unset -f setupFilesForComponent_ws
   unset -f setupFilesForComponent_playwrightInstallOsLibs
   unset -f setupFilesForComponent_playwrightInstallOsLibsHelper
+  unset -f setupFilesForComponent_playwrightInstallBrowsers
+  unset -f setupFilesForComponent_playwrightInstallBrowsersHelper
 
 }
 
@@ -132,6 +181,8 @@ setupFilesForComponent_exportAll() {
   export -f setupFilesForComponent_ws
   export -f setupFilesForComponent_playwrightInstallOsLibs
   export -f setupFilesForComponent_playwrightInstallOsLibsHelper
+  export -f setupFilesForComponent_playwrightInstallBrowsers
+  export -f setupFilesForComponent_playwrightInstallBrowsersHelper
 
 }
 

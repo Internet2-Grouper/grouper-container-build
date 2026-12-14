@@ -221,6 +221,17 @@ setupFiles_storeEnvVars() {
   echo "grouperContainer; INFO: (librarySetupFiles.sh-setupFiles_storeEnvVars) echo \"export JAVA_HOME=$GROUPER_JAVA_HOME\" >> /opt/grouper/grouperEnv.sh, result: $returnCode"
   if [ $returnCode != 0 ]; then exit $returnCode; fi
 
+  # Playwright reads these names itself; like JAVA_HOME they are derived from a GROUPER_ setting, with the browsers
+  # installed in a fixed path and never downloaded at runtime
+  if [ ! -z "$GROUPER_PLAYWRIGHT_INSTALL_BROWSERS" ] && [ "$GROUPER_PLAYWRIGHT_INSTALL_BROWSERS" != "false" ]
+    then
+      echo "export PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright" >> /opt/grouper/grouperEnv.sh
+      echo "export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1" >> /opt/grouper/grouperEnv.sh
+      returnCode=$?
+      echo "grouperContainer; INFO: (librarySetupFiles.sh-setupFiles_storeEnvVars) echo \"export PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright\" and \"export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1\" >> /opt/grouper/grouperEnv.sh, result: $returnCode"
+      if [ $returnCode != 0 ]; then exit $returnCode; fi
+  fi
+
   if [ ! -f /home/tomcat/.bashrc ]
     then
       echo "grouperContainer; ERROR: (librarySetupFiles.sh-setupFiles_storeEnvVars) Why doesnt /home/tomcat/.bashrc exist????"

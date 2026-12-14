@@ -385,6 +385,15 @@ prep_finishEnd() {
       echo "grouperContainer; INFO: (libraryPrep.sh-prep_finishEnd) export GROUPER_JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto"
       export GROUPER_JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto
     fi
+    # Playwright reads these two names itself, so they are not GROUPER_ settings: they are derived from
+    # GROUPER_PLAYWRIGHT_INSTALL_BROWSERS with a fixed path.  exported here for tomcat started from this process,
+    # and written to grouperEnv.sh in setupFiles_storeEnvVars for other processes
+    if [ ! -z "$GROUPER_PLAYWRIGHT_INSTALL_BROWSERS" ] && [ "$GROUPER_PLAYWRIGHT_INSTALL_BROWSERS" != "false" ]; then
+      echo "grouperContainer; INFO: (libraryPrep.sh-prep_finishEnd) export PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright"
+      export PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
+      echo "grouperContainer; INFO: (libraryPrep.sh-prep_finishEnd) export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1"
+      export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
+    fi
     if [ -z "$GROUPER_TOMCAT_LOG_ACCESS" ]; then 
       echo "grouperContainer; INFO: (libraryPrep.sh-prep_finishEnd) export GROUPER_TOMCAT_LOG_ACCESS=false"
       export GROUPER_TOMCAT_LOG_ACCESS=false
