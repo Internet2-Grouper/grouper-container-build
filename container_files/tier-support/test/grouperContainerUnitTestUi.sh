@@ -52,6 +52,10 @@ testContainerUi() {
 
   assertFileContains /opt/tomcat/conf/server.xml "tomcatAuthentication"
 
+  # multipart limits for UI file uploads (parsed by the container)
+  assertFileContains /opt/tomcat/conf/server.xml 'maxPartCount="10000"'
+  assertFileContains /opt/tomcat/conf/server.xml 'maxPostSize="10000000"'
+
   assertEnvVar GROUPER_TOMCAT_LOG_ACCESS "false"
   assertEnvVar GROUPERWS_URL_CONTEXT "grouper-ws"
   assertEnvVar GROUPER_CHOWN_DIRS "true"
