@@ -55,12 +55,19 @@ setupFilesForComponent_quickstart() {
 
     if [ ! -z "$GROUPERSYSTEM_QUICKSTART_PASS" ]
       then
+        # a password in grouper.hibernate.properties starts with m2: (encrypted) or plain: (plain text), GRP-7654.
+        # Leave a file name alone: the prefix is in the file
+        quickstartPassPrefix='plain:'
+        case "$GROUPERSYSTEM_QUICKSTART_PASS" in
+          m2:*|plain:*|file:*) quickstartPassPrefix='' ;;
+        esac
+        if [ -f "$GROUPERSYSTEM_QUICKSTART_PASS" ]; then quickstartPassPrefix=''; fi
         if [ "$GROUPER_UI_GROUPER_AUTH" = 'true' ]
           then
             # ensure a trailing newline on the SAME file we append to (grouper.hibernate.properties),
             # otherwise the override concatenates onto the last existing property (GRP-6442)
             echo '' >> /opt/grouper/grouperWebapp/WEB-INF/classes/grouper.hibernate.properties
-            echo 'grouperPasswordConfigOverride_UI_GrouperSystem_pass.elConfig = ${elUtils.processEnvVarOrFile('"'"'GROUPERSYSTEM_QUICKSTART_PASS'"'"')}' >> /opt/grouper/grouperWebapp/WEB-INF/classes/grouper.hibernate.properties
+            echo 'grouperPasswordConfigOverride_UI_GrouperSystem_pass.elConfig = '"$quickstartPassPrefix"'${elUtils.processEnvVarOrFile('"'"'GROUPERSYSTEM_QUICKSTART_PASS'"'"')}' >> /opt/grouper/grouperWebapp/WEB-INF/classes/grouper.hibernate.properties
             returnCode=$?
             echo "grouperContainer; INFO: (librarySetupFilesForComponent.sh-setupFilesForComponent_quickstart) edit grouper.hibernate.properties with UI GrouperSystem password for quick start, result: $returnCode"
             if [ $returnCode != 0 ]; then exit $returnCode; fi
@@ -70,7 +77,7 @@ setupFilesForComponent_quickstart() {
             # ensure a trailing newline on the SAME file we append to (grouper.hibernate.properties),
             # otherwise the override concatenates onto the last existing property (GRP-6442)
             echo '' >> /opt/grouper/grouperWebapp/WEB-INF/classes/grouper.hibernate.properties
-            echo 'grouperPasswordConfigOverride_WS_GrouperSystem_pass.elConfig = ${elUtils.processEnvVarOrFile('"'"'GROUPERSYSTEM_QUICKSTART_PASS'"'"')}' >> /opt/grouper/grouperWebapp/WEB-INF/classes/grouper.hibernate.properties
+            echo 'grouperPasswordConfigOverride_WS_GrouperSystem_pass.elConfig = '"$quickstartPassPrefix"'${elUtils.processEnvVarOrFile('"'"'GROUPERSYSTEM_QUICKSTART_PASS'"'"')}' >> /opt/grouper/grouperWebapp/WEB-INF/classes/grouper.hibernate.properties
             returnCode=$?
             echo "grouperContainer; INFO: (librarySetupFilesForComponent.sh-setupFilesForComponent_quickstart) edit grouper.hibernate.properties with WS GrouperSystem password for quick start, result: $returnCode"
             if [ $returnCode != 0 ]; then exit $returnCode; fi
