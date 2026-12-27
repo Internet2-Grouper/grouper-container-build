@@ -20,9 +20,9 @@
 # ------------------------
 # Build-time arguments
 # ------------------------
-ARG GROUPER_CONTAINER_VERSION=7.10.1
-ARG GROUPER_VERSION=7.10.1
-ARG TOMCAT_VERSION=9.0.124
+ARG GROUPER_CONTAINER_VERSION=7.11.0
+ARG GROUPER_VERSION=7.11.0
+ARG TOMCAT_VERSION=9.0.125
 ARG JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto
 # Rocky Linux major stream for the base image.  Deliberately a floating major
 # tag (9 -> newest 9.x) rather than a pinned minor: the build runs an unpinned
