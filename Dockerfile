@@ -22,6 +22,7 @@
 # ------------------------
 ARG GROUPER_CONTAINER_VERSION=7.11.0
 ARG GROUPER_VERSION=7.11.0
+# Keep in sync with tomcat-catalina in grouper-misc/grouper-ext-auth-logic/pom.xml in the grouper repo
 ARG TOMCAT_VERSION=9.0.125
 ARG JAVA_HOME=/usr/lib/jvm/java-17-amazon-corretto
 # Rocky Linux major stream for the base image.  Deliberately a floating major
