@@ -182,6 +182,9 @@
              Note: The pattern used is equivalent to using pattern="common" -->
         <!--GROUPER_LOGGING_VALVE-->
 
+        <!-- Do not show stack traces or the Tomcat version on Tomcat error pages (CWE-209, CWE-200) -->
+        <Valve className="org.apache.catalina.valves.ErrorReportValve" showReport="false" showServerInfo="false" />
+
       </Host>
     </Engine>
   </Service>

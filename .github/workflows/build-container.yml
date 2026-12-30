@@ -1,0 +1,191 @@
+# Build the Grouper container image for one release branch and push it to Docker Hub.
+#
+# This replaces the Jenkinsfile.  The repo keeps one branch per release (7.10.1, 6.6.1,
+# 4.27.1, ...), each with its own Dockerfile and its own copy of this workflow.  To build:
+#
+#   Actions -> "Build Grouper container" -> Run workflow -> pick the release branch
+#
+# GitHub runs the copy of this file that is on the branch you pick, against that branch's
+# Dockerfile.  The image tag is the branch name: branch 7.10.1 -> <maintainer>/<imagename>:7.10.1
+# (maintainer and imagename come from common.bash, e.g. i2incommon/grouper).
+#
+# Unlike Jenkins, a push does NOT start a build; it only runs when someone clicks Run workflow.
+#
+# The copy on main only exists so the Run workflow button shows up (GitHub requires the file
+# on the default branch).  main is old (2.4.0) code, so building main is refused here.
+#
+# Repo secrets (Settings -> Secrets and variables -> Actions):
+#   DOCKERHUB_USER      Docker Hub account that can push the image (Jenkins used tieradmin)
+#   DOCKERHUB_TOKEN     Docker Hub access token for that account
+#                       (Jenkins credential "tieradmin-dockerhub-pw")
+#   SLACK_API_TOKEN     org secret; Slack bot token used to post the start/result message
+#   (org variable SLACK_CHANNEL picks the channel, default #trusted-access-platform-build-log)
+
+name: Build Grouper container
+
+on:
+  workflow_dispatch:
+    inputs:
+      overwrite:
+        description: "Replace the image if this tag is already on Docker Hub"
+        required: false
+        type: boolean
+        default: false
+
+# Never build the same branch twice at once
+concurrency:
+  group: container-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # arm64 is built under QEMU emulation, which is slow
+    timeout-minutes: 240
+    steps:
+      # Slack: post a "started" message now; the last steps update the same message with the
+      # result.  Uses the org secret SLACK_API_TOKEN (bot token with chat:write, bot invited to
+      # the channel) and the org variable SLACK_CHANNEL.  Slack problems never fail the build.
+      - name: Record start time
+        id: clock
+        run: echo "started_at=$(date +%s)" >> "$GITHUB_OUTPUT"
+
+      - name: Slack (start)
+        id: slack_start
+        uses: slackapi/slack-github-action@v4
+        continue-on-error: true
+        with:
+          method: chat.postMessage
+          token: ${{ secrets.SLACK_API_TOKEN }}
+          payload: |
+            channel: "${{ vars.SLACK_CHANNEL || '#trusted-access-platform-build-log' }}"
+            text: ":hourglass_flowing_sand: *${{ github.event.repository.name }}* `${{ github.ref_name }}` started by ${{ github.actor }} (<${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|run ${{ github.run_number }}>)"
+
+      # The branch name is the image tag.  main/master are not release branches.
+      - name: Check branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ "$BRANCH" = "main" ] || [ "$BRANCH" = "master" ]; then
+            echo "::error::pick a release branch (e.g. 7.10.1) in the Run workflow dropdown, not $BRANCH"
+            exit 1
+          fi
+          echo "Building branch $BRANCH"
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Same lookup as the Jenkinsfile maintain() / imagename() functions
+      - name: Read image name from common.bash
+        id: image
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          maintainer=$(sed -n 's/^maintainer="\(.*\)"/\1/p' common.bash | tail -1)
+          imagename=$(sed -n 's/^imagename="\(.*\)"/\1/p' common.bash | tail -1)
+          if [ -z "$maintainer" ] || [ -z "$imagename" ]; then
+            echo "::error::common.bash must define maintainer=\"...\" and imagename=\"...\""
+            exit 1
+          fi
+          echo "image=$maintainer/$imagename:$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "Image: $maintainer/$imagename:$BRANCH"
+
+      - name: Set up QEMU (for arm64)
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USER }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # Docker tags can be overwritten silently; make that a deliberate choice
+      - name: Check the tag is not already published
+        if: ${{ !inputs.overwrite }}
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          if docker buildx imagetools inspect "$IMAGE" > /dev/null 2>&1; then
+            echo "::error::$IMAGE is already on Docker Hub; re-run with overwrite checked to replace it"
+            exit 1
+          fi
+          echo "$IMAGE is not on Docker Hub yet"
+
+      # Jenkins built amd64 and arm64 with --no-cache, then pushed both as one multi-arch tag
+      - name: Build and push (linux/amd64, linux/arm64)
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          no-cache: true
+          build-args: |
+            GROUPER_CONTAINER_VERSION=${{ github.ref_name }}
+          tags: ${{ steps.image.outputs.image }}
+
+      - name: Summary
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          echo "### Pushed $IMAGE" >> "$GITHUB_STEP_SUMMARY"
+          echo "digest: $DIGEST" >> "$GITHUB_STEP_SUMMARY"
+
+      # Slack: replace the "started" message with the result (runs even if the build failed)
+      - name: Compose Slack result
+        id: slack_msg
+        if: always()
+        env:
+          STATUS: ${{ job.status }}
+          STARTED_AT: ${{ steps.clock.outputs.started_at }}
+          DETAIL: "${{ steps.image.outputs.image }} pushed to DockerHub (linux/amd64 linux/arm64) [${{ steps.build.outputs.digest }}]"
+        run: |
+          case "$STATUS" in
+            success)   icon=':white_check_mark:' ;;
+            cancelled) icon=':no_entry_sign:' ;;
+            *)         icon=':x:' ;;
+          esac
+          elapsed=""
+          if [ -n "$STARTED_AT" ]; then
+            secs=$(( $(date +%s) - STARTED_AT ))
+            elapsed=$(printf '  :stopwatch: %dm %ds' $((secs / 60)) $((secs % 60)))
+          fi
+          {
+            echo "text<<EOF"
+            if [ "$STATUS" = success ] && [ -n "$DETAIL" ]; then
+              echo "$icon $DETAIL (<${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|run ${{ github.run_number }}>)$elapsed"
+            else
+              echo "$icon *${{ github.event.repository.name }}* \`${{ github.ref_name }}\` $STATUS (<${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|run ${{ github.run_number }}>)$elapsed"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Slack (result)
+        if: always() && steps.slack_start.outputs.ts != ''
+        uses: slackapi/slack-github-action@v4
+        continue-on-error: true
+        with:
+          method: chat.update
+          token: ${{ secrets.SLACK_API_TOKEN }}
+          payload: |
+            channel: "${{ steps.slack_start.outputs.channel_id }}"
+            ts: "${{ steps.slack_start.outputs.ts }}"
+            text: ${{ toJSON(steps.slack_msg.outputs.text) }}
+
+      - name: Slack (result, no start message to update)
+        if: always() && steps.slack_start.outputs.ts == ''
+        uses: slackapi/slack-github-action@v4
+        continue-on-error: true
+        with:
+          method: chat.postMessage
+          token: ${{ secrets.SLACK_API_TOKEN }}
+          payload: |
+            channel: "${{ vars.SLACK_CHANNEL || '#trusted-access-platform-build-log' }}"
+            text: ${{ toJSON(steps.slack_msg.outputs.text) }}
